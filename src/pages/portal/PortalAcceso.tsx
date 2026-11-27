@@ -62,7 +62,7 @@ export function PortalAcceso() {
           <div className="kvp-acceso__identidad"><span className="kvp-acceso__sello" aria-hidden="true">K</span><div><strong>KairóVolt</strong><span>IDC Sistemas Eléctricos</span></div></div>
           <div className="kvp-acceso__relato">
             <p className="kvp-acceso__eyebrow">Interconexión, con claridad</p>
-            <h1 id="marca-titulo">Tu interconexión<br />empieza aquí.</h1>
+            <h1 id="marca-titulo">Tu proyecto<br />empieza aquí.</h1>
             <p className="kvp-acceso__intro">Prepara tu expediente con acompañamiento de IDC y sigue cada avance de tu proyecto en un solo lugar.</p>
           </div>
           <div className="kvp-acceso__grafica" aria-label="Representación de energía solar e infraestructura eléctrica">
@@ -100,9 +100,10 @@ export function PortalAcceso() {
               <button type="submit" className="kvp-boton" disabled={enviando || folio === '' || codigo === ''}>{enviando ? 'Validando acceso…' : 'Entrar a mi expediente'}<span aria-hidden="true">→</span></button>
             </form>
             {estado && !estado.disponible && <div style={{ marginTop: 14 }}><AlertPanel tono="alerta">El portal no está disponible por ahora. Contacta a IDC.</AlertPanel></div>}
-            {estado?.demo && estado.codigoDemo && <div className="kvp-demo" role="note"><strong>Modo demostración.</strong> Folio KV-2026-004 · código <code>{estado.codigoDemo}</code>. Son datos de prueba.</div>}
             <p className="kvp-acceso__ayuda">¿No tienes código? Solicítalo a tu contacto en IDC.</p>
-            <div className="kvp-acceso__interes"><p className="kvp-acceso__eyebrow">¿Estás por iniciar un proyecto?</p><h3>Conversemos sobre tu instalación.</h3><p>La preevaluación digital estará disponible próximamente. Por ahora, contacta directamente a IDC para iniciar una revisión.</p></div>
+            {estado?.demo && estado.codigoDemo && <button type="button" className="kvp-acceso__demo-link" onClick={() => { setFolio('KV-2026-004'); setCodigo(estado.codigoDemo!); void enviar('KV-2026-004', estado.codigoDemo!); }}>
+              Explorar demostraciones <span aria-hidden="true">→</span>
+            </button>}
           </div>
         </section>
       </main>
