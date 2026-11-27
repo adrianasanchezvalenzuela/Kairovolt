@@ -12,7 +12,7 @@ import type { CompuertaId, EstadoCompuerta } from '@/domain/compuertas/compuerta
 import { evaluarTransicionCompuerta } from '@/domain/compuertas/transiciones';
 import type { Observacion, ResolucionObservacion } from '@/domain/observaciones/observacion';
 import type { Proyecto } from '@/domain/proyecto/proyecto';
-import { hayRequisitosPendientesDeIDC } from '@/domain/checklist/catalogo';
+import { catalogoRequisitosBase } from '@/data/catalogo-requisitos.mock';
 import type { ResultadoValidacion } from '@/domain/reglas/tipos';
 import { puede } from '@/domain/usuarios/permisos';
 import { catalogoRepositorio, decisionesRepositorio } from '@/infrastructure';
@@ -26,7 +26,7 @@ const ctxBase = (folio: string, actor: ContextoDecision['actor']): ContextoDecis
 
 /** Aplica las decisiones guardadas, analiza y reabre lo que corresponda si un problema reapareció (guardando esa reapertura). */
 async function armar(p: Proyecto, repo: DecisionesRepositorio): Promise<{ item: ItemCartera; decisiones: DecisionesProyecto }> {
-  const catalogoRequisitos = await catalogoRepositorio.listar();
+  const catalogoRequisitos = p.esMock ? catalogoRequisitosBase : await catalogoRepositorio.listar();
   const hoy = hoyIso();
   let decisiones = await repo.cargar(p.folio);
   let efectivo = aplicarDecisiones(p, decisiones);

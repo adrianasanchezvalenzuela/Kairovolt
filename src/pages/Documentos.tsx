@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { documentosVencidos } from '@/application/analizar-proyecto';
 import { useCartera } from '@/hooks/useExpediente';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -43,22 +44,24 @@ export function Documentos() {
       {visibles.length === 0
         ? <EmptyState compacto icono="✓" titulo="Nada pendiente" descripcion="No hay documentos faltantes ni vencidos con este filtro." />
         : (
-          <div className="kv-tabla-scroll">
-            <table aria-label="Documentos de todos los proyectos">
-              <thead><tr><th scope="col">Proyecto</th><th scope="col">Documento</th><th scope="col">Compuerta</th><th scope="col">Canal</th><th scope="col">Estado</th></tr></thead>
-              <tbody>
-                {visibles.map((f) => (
-                  <tr key={f.clave}>
-                    <td className="kv-nowrap"><Link to={f.to} className="kv-mono">{f.folio}</Link></td>
-                    <td>{f.documento}{!f.obligatorio && <span className="kv-doc__detalle">Condicional</span>}</td>
-                    <td>{f.compuerta}</td>
-                    <td>{f.canal}</td>
-                    <td><StatusBadge tono={tono[f.estado]}>{f.estado}</StatusBadge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ListaPaginada key={`${estado}-${compuerta}`} elementos={visibles} etiqueta="Documentos">
+            {(pagina) => <div className="kv-tabla-scroll">
+              <table aria-label="Documentos de todos los proyectos">
+                <thead><tr><th scope="col">Proyecto</th><th scope="col">Documento</th><th scope="col">Compuerta</th><th scope="col">Canal</th><th scope="col">Estado</th></tr></thead>
+                <tbody>
+                  {pagina.map((f) => (
+                    <tr key={f.clave}>
+                      <td className="kv-nowrap"><Link to={f.to} className="kv-mono">{f.folio}</Link></td>
+                      <td>{f.documento}{!f.obligatorio && <span className="kv-doc__detalle">Condicional</span>}</td>
+                      <td>{f.compuerta}</td>
+                      <td>{f.canal}</td>
+                      <td><StatusBadge tono={tono[f.estado]}>{f.estado}</StatusBadge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>}
+          </ListaPaginada>
         )}
     </>
   );

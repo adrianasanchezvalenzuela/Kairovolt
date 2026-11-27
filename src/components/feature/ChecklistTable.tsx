@@ -1,6 +1,5 @@
 import type { ResumenCompuerta } from '@/domain/checklist/checklist';
 import { Boton } from '@/components/ui/Boton';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { DocumentRow, DocumentTable } from './DocumentRow';
 
 interface Props {
@@ -19,10 +18,11 @@ export function ChecklistTable({ resumen, onAbrir, vencidos }: Props) {
         <DocumentRow
           key={requisito.id}
           nombre={requisito.nombre}
-          tipo={requisito.obligatorio ? 'Obligatorio' : <span title={requisito.condicion}>Condicional</span>}
-          canal={requisito.canal === 'fisico' ? <StatusBadge tono="alerta">Físico / firma</StatusBadge> : 'Digital'}
+          tipo={requisito.obligatorio ? 'Obligatorio' : 'Condicional'}
+          canal={requisito.canal === 'fisico' ? 'Físico / firma' : 'Digital'}
+          detalle={[requisito.descripcion, requisito.condicion].filter(Boolean).join(' · ') || undefined}
           estado={!documento ? { texto: 'Faltante', tono: requisito.obligatorio ? 'error' : 'neutro' } : vencidos?.has(documento.id) ? { texto: 'Vencido', tono: 'error' } : { texto: 'Recibido', tono: 'ok' }}
-          archivo={documento?.nombre ?? requisito.condicion ?? '—'}
+          archivo={documento?.nombre ?? '—'}
           {...(onAbrir && { acciones: documento ? <Boton tamano="sm" onClick={() => onAbrir(documento.id)}>Ver<span className="kv-solo-lectores"> {documento.nombre}</span></Boton> : null })}
         />
       ))}

@@ -4,6 +4,7 @@ import { useCartera } from '@/hooks/useExpediente';
 import { ValidationCard } from '@/components/feature/ValidationCard';
 import { aValidacionVistaResultado } from '@/components/feature/validacion-vista';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -49,24 +50,27 @@ export function Validaciones() {
       {visibles.length === 0
         ? <EmptyState icono="✓" titulo="Sin validaciones pendientes" descripcion="No hay resultados que no cumplan con este filtro." />
         : (
-          <ul className="kv-lista-alertas" aria-label="Validaciones que no cumplen">
-            {visibles.map(({ p, r, ids, pendiente, excepcion, obs }) => (
-              <li key={`${p.id}:${r.huella}`}>
-                <p style={{ margin: '0 0 4px' }}>
-                  <Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=validaciones&huella=${encodeURIComponent(r.huella)}`}>{p.folio}</Link>{' '}
-                  <span className="kv-suave">{p.nombre}</span>
-                </p>
-                <ValidationCard
-                  validacion={aValidacionVistaResultado(r, ids)}
-                  seguimiento={<>
-                    {pendiente && <StatusBadge tono="error" variante="suave">Sin resolver</StatusBadge>}
-                    {excepcion && <StatusBadge tono="alerta" variante="suave">Excepción aprobada</StatusBadge>}
-                    {obs && obs.estado !== 'cerrada' && <StatusBadge tono="info" variante="suave">{obs.responsable ?? 'Sin responsable'}</StatusBadge>}
-                  </>}
-                />
-              </li>
-            ))}
-          </ul>
+          <ListaPaginada key={`${severidad}-${soloPendientes}`} elementos={visibles} porPagina={8} etiqueta="Validaciones">
+            {(pagina) => <ul className="kv-lista-alertas" aria-label="Validaciones que no cumplen">
+              {pagina.map(({ p, r, ids, pendiente, excepcion, obs }) => (
+                <li key={`${p.id}:${r.huella}`}>
+                  <p style={{ margin: '0 0 4px' }}>
+                    <Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=validaciones&huella=${encodeURIComponent(r.huella)}`}>{p.folio}</Link>{' '}
+                    <span className="kv-suave">{p.nombre}</span>
+                  </p>
+                  <ValidationCard
+                    validacion={aValidacionVistaResultado(r, ids)}
+                    abierta={false}
+                    seguimiento={<>
+                      {pendiente && <StatusBadge tono="error" variante="suave">Sin resolver</StatusBadge>}
+                      {excepcion && <StatusBadge tono="alerta" variante="suave">Excepción aprobada</StatusBadge>}
+                      {obs && obs.estado !== 'cerrada' && <StatusBadge tono="info" variante="suave">{obs.responsable ?? 'Sin responsable'}</StatusBadge>}
+                    </>}
+                  />
+                </li>
+              ))}
+            </ul>}
+          </ListaPaginada>
         )}
     </>
   );

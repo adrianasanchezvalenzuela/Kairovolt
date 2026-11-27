@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useCartera } from '@/hooks/useExpediente';
 import { TiemposTabla } from '@/components/feature/TiemposTabla';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -36,33 +37,37 @@ export function SeguimientoCfe() {
       {observaciones.length === 0
         ? <EmptyState compacto titulo="Sin observaciones de CFE ni de UVIE" descripcion="Ningún proyecto tiene observaciones de estos orígenes (los proyectos aún no ingresan a CFE o no hay respuesta)." />
         : (
-          <div className="kv-tabla-scroll">
-            <table aria-label="Observaciones de CFE y UVIE">
-              <thead><tr><th scope="col">Proyecto</th><th scope="col">Origen</th><th scope="col">Compuerta</th><th scope="col">Observación</th><th scope="col">Responsable</th><th scope="col">Compromiso</th><th scope="col">Seguimiento</th></tr></thead>
-              <tbody>
-                {observaciones.map(({ p, observacion: o, seguimiento }) => (
-                  <tr key={`${p.id}:${o.id}`}>
-                    <td className="kv-nowrap"><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=validaciones`}>{p.folio}</Link></td>
-                    <td>{o.origen.toUpperCase()}</td><td>{o.compuerta}</td><td>{o.descripcion}</td>
-                    <td>{o.responsable ?? <span className="kv-suave">Sin asignar</span>}</td>
-                    <td className="kv-mono">{o.fechaCompromiso ?? '—'}</td>
-                    <td><StatusBadge tono={SEGUIMIENTO[seguimiento].tono}>{SEGUIMIENTO[seguimiento].texto}</StatusBadge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ListaPaginada elementos={observaciones} etiqueta="Observaciones de CFE y UVIE">
+            {(pagina) => <div className="kv-tabla-scroll">
+              <table aria-label="Observaciones de CFE y UVIE">
+                <thead><tr><th scope="col">Proyecto</th><th scope="col">Origen</th><th scope="col">Compuerta</th><th scope="col">Observación</th><th scope="col">Responsable</th><th scope="col">Compromiso</th><th scope="col">Seguimiento</th></tr></thead>
+                <tbody>
+                  {pagina.map(({ p, observacion: o, seguimiento }) => (
+                    <tr key={`${p.id}:${o.id}`}>
+                      <td className="kv-nowrap"><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=validaciones`}>{p.folio}</Link></td>
+                      <td>{o.origen.toUpperCase()}</td><td>{o.compuerta}</td><td>{o.descripcion}</td>
+                      <td>{o.responsable ?? <span className="kv-suave">Sin asignar</span>}</td>
+                      <td className="kv-mono">{o.fechaCompromiso ?? '—'}</td>
+                      <td><StatusBadge tono={SEGUIMIENTO[seguimiento].tono}>{SEGUIMIENTO[seguimiento].texto}</StatusBadge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>}
+          </ListaPaginada>
         )}
 
       <h2>Tiempos del trámite</h2>
       {conTiempos.length === 0
         ? <EmptyState compacto titulo="Sin tiempos que medir" descripcion="Los proyectos no tienen hitos terminados que sirvan de punto de partida." />
-        : conTiempos.map(({ proyecto: p, analisis: a }) => (
-          <section key={p.id} aria-label={`Tiempos de ${p.folio}`} style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: '0 0 6px' }}><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=cronograma`}>{p.folio}</Link> <span className="kv-suave">{a.tiempos!.diasSinMovimiento != null && `${a.tiempos!.diasSinMovimiento} días desde el último hito terminado`}</span></h3>
-            <TiemposTabla tiempos={a.tiempos!.entreHitos} etiqueta={`Tiempos de ${p.folio}`} />
-          </section>
-        ))}
+        : <ListaPaginada elementos={conTiempos} porPagina={3} etiqueta="Tiempos del trámite">
+          {(pagina) => pagina.map(({ proyecto: p, analisis: a }) => (
+            <section key={p.id} aria-label={`Tiempos de ${p.folio}`} style={{ marginBottom: 16 }}>
+              <h3 style={{ margin: '0 0 6px' }}><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=cronograma`}>{p.folio}</Link> <span className="kv-suave">{a.tiempos!.diasSinMovimiento != null && `${a.tiempos!.diasSinMovimiento} días desde el último hito terminado`}</span></h3>
+              <TiemposTabla tiempos={a.tiempos!.entreHitos} etiqueta={`Tiempos de ${p.folio}`} />
+            </section>
+          ))}
+        </ListaPaginada>}
     </>
   );
 }

@@ -15,6 +15,7 @@ export interface SeccionNav { titulo?: string; items: readonly ItemNav[] }
 export interface SidebarProps {
   marca: string;
   subtitulo?: string;
+  logo?: string;
   /** Destino del logotipo. */
   inicio?: string;
   secciones: readonly SeccionNav[];
@@ -27,7 +28,7 @@ export interface SidebarProps {
 }
 
 /** Navegación lateral. Quien lo usa decide qué ítems mostrar (permisos incluidos): aquí no hay reglas de negocio. */
-export function Sidebar({ marca, subtitulo, inicio = '/', secciones, abierto = false, onCerrar, pie, id = 'kv-sidebar' }: SidebarProps) {
+export function Sidebar({ marca, subtitulo, logo, inicio = '/', secciones, abierto = false, onCerrar, pie, id = 'kv-sidebar' }: SidebarProps) {
   useEffect(() => {
     if (!abierto || !onCerrar) return;
     const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
@@ -40,8 +41,11 @@ export function Sidebar({ marca, subtitulo, inicio = '/', secciones, abierto = f
       {abierto && onCerrar && <button type="button" className="kv-sidebar__velo" onClick={onCerrar} aria-label="Cerrar menú" tabIndex={-1} />}
       <aside id={id} className={cx('kv-sidebar', abierto && 'kv-sidebar--abierto')}>
         <Link to={inicio} className="kv-sidebar__marca" onClick={onCerrar}>
-          {marca}
-          {subtitulo && <small>{subtitulo}</small>}
+          {logo && <img className="kv-sidebar__logo" src={logo} alt="" />}
+          <span className="kv-sidebar__marca-texto">
+            <span>{marca}</span>
+            {subtitulo && <small>{subtitulo}</small>}
+          </span>
         </Link>
         <nav aria-label="Navegación principal">
           {secciones.map((s, i) => (

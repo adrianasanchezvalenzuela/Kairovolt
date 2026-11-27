@@ -6,6 +6,7 @@ import { ProjectCard } from '@/components/feature/ProjectCard';
 import { ProjectTable } from '@/components/feature/ProjectTable';
 import { Boton } from '@/components/ui/Boton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { PageHeader } from '@/components/ui/PageHeader';
 
 type Vista = 'tabla' | 'tarjetas';
@@ -53,9 +54,11 @@ export function Proyectos() {
           </div>
           {filtradas.length === 0
             ? <EmptyState compacto titulo="Sin coincidencias" descripcion="Ningún proyecto coincide con la búsqueda." />
-            : vista === 'tabla'
-              ? <ProjectTable proyectos={filtradas} />
-              : <ul className="kv-tarjetas" aria-label="Proyectos">{filtradas.map((v) => <li key={v.id}><ProjectCard proyecto={v} /></li>)}</ul>}
+            : <ListaPaginada key={`${vista}-${etapa}-${texto}`} elementos={filtradas} porPagina={8} etiqueta="Proyectos">
+              {(pagina) => vista === 'tabla'
+                ? <ProjectTable proyectos={pagina} />
+                : <ul className="kv-tarjetas" aria-label="Proyectos">{pagina.map((v) => <li key={v.id}><ProjectCard proyecto={v} /></li>)}</ul>}
+            </ListaPaginada>}
         </>
       )}
     </>

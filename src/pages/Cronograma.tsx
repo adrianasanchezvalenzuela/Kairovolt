@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useCartera } from '@/hooks/useExpediente';
 import { CronogramaTable } from '@/components/feature/CronogramaTable';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { Actividad, ActividadEvaluada, EstadoActividad } from '@/domain/cronograma/actividad';
@@ -46,7 +47,9 @@ export function Cronograma() {
       </div>
       {visibles.length === 0
         ? <EmptyState compacto titulo="Sin actividades" descripcion="No hay actividades con este filtro." />
-        : <CronogramaTable actividades={visibles} proyectoDe={proyectoDe} />}
+        : <ListaPaginada key={estado} elementos={visibles} porPagina={10} etiqueta="Actividades del cronograma">
+          {(pagina) => <CronogramaTable actividades={pagina} proyectoDe={proyectoDe} />}
+        </ListaPaginada>}
     </>
   );
 }

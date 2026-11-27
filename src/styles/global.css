@@ -4,9 +4,12 @@ h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; letter-spacing: -.01em
 h2 { font-size: 15px; margin: 28px 0 8px; }
 h3 { font-size: 14px; margin: 0; }
 a { color: var(--kv-teal); }
-table { width: 100%; border-collapse: collapse; background: var(--kv-superficie); border: 1px solid var(--kv-borde); }
-th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--kv-borde); vertical-align: top; }
-th { background: var(--kv-hielo); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--kv-texto-suave); }
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--kv-superficie); border: 1px solid var(--kv-borde); border-radius: var(--kv-radio); overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; line-height: 1.45; border-bottom: 1px solid var(--kv-borde); vertical-align: middle; }
+th { background: var(--kv-hielo); color: var(--kv-navy); font-size: 12px; font-weight: 650; letter-spacing: .01em; }
+tbody tr:nth-child(even) > td, tbody tr:nth-child(even) > th { background: var(--kv-fondo); }
+tbody tr:hover > td, tbody tr:hover > th { background: var(--kv-ok-fondo); }
+tbody tr:last-child > td, tbody tr:last-child > th { border-bottom: 0; }
 tbody th[scope='row'] { background: none; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: 400; color: inherit; }
 .kv-mono { font-family: var(--kv-mono); font-size: .93em; }
 .kv-nowrap { white-space: nowrap; }

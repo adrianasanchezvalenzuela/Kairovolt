@@ -45,13 +45,13 @@ export function DocumentosProyecto({ proyecto, analisis }: { proyecto: Proyecto;
       {proyecto.documentos.length === 0
         ? <EmptyState titulo="Sin documentos" descripcion="El expediente no tiene documentos recibidos." />
         : (
-          <DocumentTable etiqueta="Documentos recibidos" conAcciones>
+          <DocumentTable etiqueta="Documentos recibidos" conAcciones mostrarArchivo={false}>
             {proyecto.documentos.map((d) => (
               <DocumentRow
                 key={d.id} nombre={d.nombre} detalle={d.fechaVigencia ? `Vigencia: ${d.fechaVigencia}` : undefined}
                 tipo={requisitoDe(d.tipo) ?? d.tipo.replaceAll('_', ' ')} canal={`${d.datos.length} dato(s) declarado(s)`}
                 estado={vencidos.has(d.id) ? { texto: 'Vencido', tono: 'error' } : { texto: 'Recibido', tono: 'ok' }}
-                archivo={d.archivo?.url ? 'Archivo disponible' : 'Sin archivo en la fuente'}
+                mostrarArchivo={false}
                 acciones={<Boton tamano="sm" onClick={() => setAbierto(d.id)}>Abrir evidencia<span className="kv-solo-lectores"> de {d.nombre}</span></Boton>}
               />
             ))}
