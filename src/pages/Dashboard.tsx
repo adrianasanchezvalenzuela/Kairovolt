@@ -5,10 +5,9 @@ import { useCartera } from '@/hooks/useExpediente';
 import { ProjectTable } from '@/components/feature/ProjectTable';
 import { AlertPanel } from '@/components/ui/AlertPanel';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { PageHeader } from '@/components/ui/PageHeader';
-
-const MAX_ALERTAS = 8;
 
 /** Dashboard operativo: primero los proyectos y lo que requiere acción hoy. Sin gráficas decorativas. */
 export function Dashboard() {
@@ -24,7 +23,7 @@ export function Dashboard() {
   return (
     <>
       <PageHeader titulo="Panel operativo" meta={<>Interconexión CFE · {r.proyectos} proyecto(s) · al <span className="kv-mono">{hoy}</span></>} />
-      {demo && <p className="kv-demo"><strong>Datos de demostración:</strong> el proyecto KV-2026-004 es un caso de prueba.</p>}
+      {demo && <p className="kv-demo"><strong>Datos de demostración:</strong> los proyectos y trámites de esta cartera son ficticios y sirven para recorrer las etapas G0–G3.</p>}
 
       <KPIGrid etiqueta="Resumen de la cartera">
         <KPI etiqueta="Proyectos con bloqueantes" tono={r.conBloqueantes > 0 ? 'error' : 'ok'} valor={String(r.conBloqueantes)} detalle={`${r.bloqueantesTotales} validaciones bloqueantes sin resolver`} />
@@ -43,16 +42,17 @@ export function Dashboard() {
         ? <EmptyState compacto icono="✓" titulo="Sin alertas" descripcion="No hay validaciones bloqueantes, observaciones vencidas ni actividades atrasadas." />
         : (
           <>
-            <ul className="kv-lista-alertas" aria-label="Alertas operativas">
-              {alertas.slice(0, MAX_ALERTAS).map((a) => (
+            <ListaPaginada elementos={alertas} porPagina={6} etiqueta="Alertas operativas">
+              {(pagina) => <ul className="kv-lista-alertas" aria-label="Alertas operativas">
+              {pagina.map((a) => (
                 <li key={a.id}>
                   <AlertPanel tono={a.severidad === 'bloqueante' ? 'error' : a.severidad === 'mayor' ? 'alerta' : 'info'} titulo={`${a.folio} · ${a.titulo}`} variante="en-linea" anunciar={false}>
                     {a.detalle} <Link to={a.to}>Atender</Link>
                   </AlertPanel>
                 </li>
               ))}
-            </ul>
-            {alertas.length > MAX_ALERTAS && <p className="kv-suave">y {alertas.length - MAX_ALERTAS} alertas más. <Link to="/validaciones">Ver validaciones</Link></p>}
+              </ul>}
+            </ListaPaginada>
           </>
         )}
     </>

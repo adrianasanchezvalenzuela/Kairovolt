@@ -10,6 +10,7 @@ import { Boton } from '@/components/ui/Boton';
 import { EmptyState } from '@/components/ui/Estados';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { AsignarResponsableDialogo, ResolucionDialogo } from './DialogosValidacion';
 import { PanelEvidencia } from './PanelEvidencia';
 import { ValidationCard } from './ValidationCard';
@@ -29,6 +30,7 @@ export interface ValidacionesProyectoProps {
   /** Nombre de quien está dentro (null = sin sesión). */
   usuario: string | null;
   hoy: string;
+  esDemostrativo?: boolean;
   /** Huella a resaltar y abrir (viene de una alerta). */
   enfocar?: string | null;
 }
@@ -40,7 +42,7 @@ const TONO_SEVERIDAD = { bloqueante: 'error', mayor: 'alerta', menor: 'info', in
  * Pestaña de validaciones del proyecto: documentos comparados con sus valores, discrepancias y severidad, evidencia abrible,
  * y las decisiones humanas (registrar observación, asignar responsable, registrar resolución). Nada se corrige solo.
  */
-export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, usuario, hoy, enfocar }: ValidacionesProyectoProps) {
+export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, usuario, hoy, enfocar, esDemostrativo = false }: ValidacionesProyectoProps) {
   const [filtro, setFiltro] = useState<Filtro>('atencion');
   const [severidad, setSeveridad] = useState<'todas' | Severidad>('todas');
   const [evidencia, setEvidencia] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, u
   const visibles = analisis.resultados
     .filter((r) => (filtro === 'todas' ? true : r.resultado === 'no_cumple'))
     .filter((r) => severidad === 'todas' || r.severidad === severidad);
+  const indiceEnfocar = enfocar ? visibles.findIndex((r) => r.huella === enfocar) : -1;
   const { resumen, pendientes, excepciones } = analisis;
 
   const ejecutar = async (clave: string, f: () => Promise<void>) => {
@@ -91,14 +94,14 @@ export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, u
     const o = analisis.vinculos.get(r.huella);
     const abierta = o && o.estado !== 'cerrada' ? o : null;
     return (
-      <div className="kv-fila" role="group" aria-label={`Decisiones sobre ${r.reglaNombre}`}>
+      <div className="kv-fila kv-validacion__acciones" role="group" aria-label={`Decisiones sobre ${r.reglaNombre}`}>
         {abierta && (
-          <p style={{ margin: 0, width: '100%' }} className="kv-suave">
+          <p className="kv-validacion__acciones-contexto">
             Responsable: <strong>{abierta.responsable ?? 'sin asignar'}</strong> · Compromiso: <span className="kv-mono">{abierta.fechaCompromiso ?? 'sin fecha'}</span>
           </p>
         )}
         {o?.resolucion && o.estado === 'cerrada' && (
-          <p style={{ margin: 0, width: '100%' }} className="kv-suave">
+          <p className="kv-validacion__acciones-contexto">
             Resuelta por <strong>{o.resolucion.responsable}</strong> el <span className="kv-mono">{o.resolucion.fecha}</span>: {o.resolucion.justificacion}
           </p>
         )}
@@ -113,7 +116,10 @@ export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, u
 
   return (
     <>
-      <p className="kv-demo">Las decisiones (observaciones, responsables y resoluciones) se guardan <strong>en este navegador</strong> con tu nombre y fecha; todavía no hay una base de datos compartida de decisiones y no se envían a Zoho.</p>
+      <p className="kv-demo kv-demo--validaciones">
+        {esDemostrativo && <><strong>Caso demostrativo:</strong> datos de prueba; los documentos no tienen archivos. </>}
+        Las decisiones se guardan solo en este navegador con tu nombre y fecha; aún no se comparten con el equipo ni se envían a Zoho.
+      </p>
       <KPIGrid etiqueta="Resumen de validaciones">
         <KPI etiqueta="Bloqueantes sin resolver" tono={pendientes.length > 0 ? 'error' : 'ok'} valor={String(pendientes.length)} detalle="Sin resolver ni excepción aprobada" />
         <KPI etiqueta="No cumplen" tono={resumen.noCumplen > 0 ? 'alerta' : 'ok'} valor={String(resumen.noCumplen)} detalle={`${resumen.porSeveridad.bloqueante} bloqueantes · ${resumen.porSeveridad.mayor} mayores · ${resumen.porSeveridad.menor} menores`} />
@@ -143,19 +149,27 @@ export function ValidacionesProyecto({ proyecto, analisis, acciones, permisos, u
       {visibles.length === 0
         ? <EmptyState icono="✓" titulo="Nada que mostrar con este filtro" descripcion="Cambia el filtro para ver los resultados que cumplen o no son evaluables." />
         : (
-          <ul className="kv-lista-alertas" aria-label="Resultados de validación">
-            {visibles.map((r) => (
+          <ListaPaginada
+            key={`${filtro}-${severidad}-${enfocar ?? ''}`}
+            elementos={visibles}
+            porPagina={8}
+            etiqueta="Validaciones del proyecto"
+            paginaInicial={indiceEnfocar >= 0 ? Math.floor(indiceEnfocar / 8) + 1 : 1}
+          >
+            {(pagina) => <ul className="kv-lista-alertas kv-validaciones__lista" aria-label="Resultados de validación">
+            {pagina.map((r) => (
               <li key={r.huella} id={`val-${r.huella}`}>
                 <ValidationCard
                   validacion={aValidacionVistaResultado(r, idsAbribles)}
-                  abierta={enfocar === r.huella ? true : undefined}
+                  abierta={enfocar === r.huella}
                   seguimiento={seguimiento(r)}
                   acciones={acciones_(r)}
                   onAbrirEvidencia={setEvidencia}
                 />
               </li>
             ))}
-          </ul>
+          </ul>}
+          </ListaPaginada>
         )}
 
       <PanelEvidencia documento={documentoAbierto} onCerrar={() => setEvidencia(null)} />

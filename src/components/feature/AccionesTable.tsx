@@ -17,21 +17,20 @@ interface Props {
 export function AccionesTable({ acciones, paerSemanal }: Props) {
   if (paerSemanal.length === 0) return <p className="kv-suave">Sin acciones acordadas.</p>;
   return (
-    <div className="kv-tabla-scroll"><table className="kv-tabla-compacta">
-      <thead><tr><th>Sesión</th><th>Acción acordada</th><th>Responsable</th><th>Estado</th></tr></thead>
+    <div className="kv-tabla-scroll kv-tabla-scroll--ajustada"><table className="kv-tabla-acuerdos">
+      <thead><tr><th>Acción acordada</th><th>Responsable</th><th>Estado</th></tr></thead>
       <tbody>
         {[...paerSemanal].reverse().flatMap(({ semana, resultado }) => [
-          <tr key={`h-${semana}`} style={{ background: 'var(--kv-hielo)' }}>
-            <td colSpan={4}>
+          <tr key={`h-${semana}`} className="kv-acuerdos__grupo">
+            <th colSpan={3} scope="row">
               <strong className="kv-mono">{semana}</strong>{' · '}
               PAER {resultado.porcentaje === null ? 'N/A' : `${resultado.porcentaje}%`} ({resultado.completadas}/{resultado.total}){' '}
               {cumpleMetaPaer(resultado) === true && <StatusBadge tono="ok">Cumple meta</StatusBadge>}
               {cumpleMetaPaer(resultado) === false && <StatusBadge tono="alerta">Bajo la meta</StatusBadge>}
-            </td>
+            </th>
           </tr>,
           ...acciones.filter((a) => a.semana === semana).map((a) => (
             <tr key={a.id}>
-              <td />
               <td>{a.descripcion}</td>
               <td>{a.responsable ?? <span className="kv-suave">Sin asignar</span>}</td>
               <td><StatusBadge tono={etiqueta[a.estado].tono}>{etiqueta[a.estado].texto}</StatusBadge></td>

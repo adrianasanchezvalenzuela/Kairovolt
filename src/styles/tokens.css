@@ -3,8 +3,8 @@
   --kv-navy: #102b40;
   --kv-teal: #176b70;
   --kv-ambar: #f2bd55;
-  --kv-hielo: #e0e9ec;
-  --kv-fondo: #f6f3eb;
+  --kv-hielo: #e9eff2;
+  --kv-fondo: #f7f8fa;
 
   /* Texto y bordes (contraste AA sobre blanco y sobre --kv-fondo) */
   --kv-texto: #102b40;
@@ -24,7 +24,7 @@
   --kv-error-fondo: #fbe9e7;
   --kv-error-sobre: #ffffff;
   --kv-info: #102b40;
-  --kv-info-fondo: #e0e9ec;
+  --kv-info-fondo: #e9eff2;
   --kv-info-sobre: #ffffff;
   --kv-neutro: #52677a;
   --kv-neutro-fondo: #eef1f4;

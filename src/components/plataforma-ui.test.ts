@@ -92,7 +92,7 @@ describe('Validaciones del proyecto', () => {
     expect(s).toContain('Bloqueante');
     expect(s).toContain('Abrir evidencia');
     expect(s).toContain('en este navegador');
-    expect(s).toContain('Requiere decisión de una persona');
+    expect(s).toContain('Requiere una decisión humana');
   });
   it('ofrece registrar observación; sin permiso lo deshabilita y lo explica', () => {
     expect(html(h(ValidacionesProyecto, props))).toContain('Registrar observación');

@@ -3,6 +3,7 @@ import { resumirCartera } from '@/application/cartera';
 import { cumpleMetaPaer, META_PAER_PORCENTAJE } from '@/domain/indicadores/paer';
 import { useCartera } from '@/hooks/useExpediente';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
+import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -29,28 +30,30 @@ export function Indicadores() {
       </KPIGrid>
 
       <h2>Por proyecto</h2>
-      <div className="kv-tabla-scroll">
-        <table aria-label="Indicadores por proyecto">
-          <thead><tr><th scope="col">Proyecto</th><th scope="col">PPC</th><th scope="col">PAER (última sesión)</th><th scope="col">PAER acumulado</th><th scope="col">Atrasadas</th><th scope="col">Sin movimiento</th></tr></thead>
-          <tbody>
-            {items.map(({ proyecto: p, analisis: a }) => {
-              const ultima = a.seguimiento.paerSemanal.at(-1);
-              const acumulado = a.seguimiento.paerSemanal.reduce((s, x) => ({ t: s.t + x.resultado.total, c: s.c + x.resultado.completadas }), { t: 0, c: 0 });
-              const atrasadas = a.seguimiento.actividades.filter((e) => e.estado === 'atrasada').length;
-              return (
-                <tr key={p.id}>
-                  <td><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=cronograma`}>{p.folio}</Link></td>
-                  <td>{pct(a.seguimiento.ppc.porcentaje) ?? <span className="kv-suave">—</span>} <span className="kv-suave">({a.seguimiento.ppc.cumplidas}/{a.seguimiento.ppc.planeadas})</span></td>
-                  <td>{ultima ? <>{pct(ultima.resultado.porcentaje) ?? '—'} {cumpleMetaPaer(ultima.resultado) === false && <StatusBadge tono="alerta" variante="suave">Bajo la meta</StatusBadge>}{cumpleMetaPaer(ultima.resultado) === true && <StatusBadge tono="ok" variante="suave">Cumple</StatusBadge>}</> : <span className="kv-suave">Sin acciones</span>}</td>
-                  <td>{acumulado.t === 0 ? <span className="kv-suave">—</span> : `${Math.round((acumulado.c / acumulado.t) * 1000) / 10}% (${acumulado.c}/${acumulado.t})`}</td>
-                  <td>{atrasadas > 0 ? <StatusBadge tono="error" variante="suave">{atrasadas}</StatusBadge> : 0}</td>
-                  <td>{a.tiempos?.diasSinMovimiento == null ? <span className="kv-suave">—</span> : `${a.tiempos.diasSinMovimiento} d`}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ListaPaginada elementos={items} etiqueta="Indicadores por proyecto">
+        {(pagina) => <div className="kv-tabla-scroll">
+          <table aria-label="Indicadores por proyecto">
+            <thead><tr><th scope="col">Proyecto</th><th scope="col">PPC</th><th scope="col">PAER (última sesión)</th><th scope="col">PAER acumulado</th><th scope="col">Atrasadas</th><th scope="col">Sin movimiento</th></tr></thead>
+            <tbody>
+              {pagina.map(({ proyecto: p, analisis: a }) => {
+                const ultima = a.seguimiento.paerSemanal.at(-1);
+                const acumulado = a.seguimiento.paerSemanal.reduce((s, x) => ({ t: s.t + x.resultado.total, c: s.c + x.resultado.completadas }), { t: 0, c: 0 });
+                const atrasadas = a.seguimiento.actividades.filter((e) => e.estado === 'atrasada').length;
+                return (
+                  <tr key={p.id}>
+                    <td><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}?tab=cronograma`}>{p.folio}</Link></td>
+                    <td>{pct(a.seguimiento.ppc.porcentaje) ?? <span className="kv-suave">—</span>} <span className="kv-suave">({a.seguimiento.ppc.cumplidas}/{a.seguimiento.ppc.planeadas})</span></td>
+                    <td>{ultima ? <>{pct(ultima.resultado.porcentaje) ?? '—'} {cumpleMetaPaer(ultima.resultado) === false && <StatusBadge tono="alerta" variante="suave">Bajo la meta</StatusBadge>}{cumpleMetaPaer(ultima.resultado) === true && <StatusBadge tono="ok" variante="suave">Cumple</StatusBadge>}</> : <span className="kv-suave">Sin acciones</span>}</td>
+                    <td>{acumulado.t === 0 ? <span className="kv-suave">—</span> : `${Math.round((acumulado.c / acumulado.t) * 1000) / 10}% (${acumulado.c}/${acumulado.t})`}</td>
+                    <td>{atrasadas > 0 ? <StatusBadge tono="error" variante="suave">{atrasadas}</StatusBadge> : 0}</td>
+                    <td>{a.tiempos?.diasSinMovimiento == null ? <span className="kv-suave">—</span> : `${a.tiempos.diasSinMovimiento} d`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>}
+      </ListaPaginada>
     </>
   );
 }

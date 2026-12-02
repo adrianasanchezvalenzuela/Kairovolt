@@ -153,13 +153,13 @@ describe('ValidationCard y DiscrepancyPanel', () => {
   const mayor: ValidacionVista = { id: 'v2', titulo: 'Vigencia por vencer', resultado: 'no_cumple', severidad: 'mayor', etiquetaSeveridad: 'Advertencia' };
   const cumple: ValidacionVista = { id: 'v3', titulo: 'Todo bien', resultado: 'cumple', severidad: 'informativa' };
 
-  it('un bloqueante que no cumple se abre solo, muestra cada documento con su valor y no decide cuál es el correcto', () => {
+  it('un bloqueante que no cumple muestra cada documento con su valor y no decide cuál es el correcto', () => {
     const s = html(h(ValidationCard, { validacion: bloqueante }));
     expect(s).not.toMatch(/<details[^>]* open/);
     expect(s).toContain('Memoria');
     expect(s).toContain('40 kW');
     expect(s).toContain('no declarado');
-    expect(s).toContain('Requiere decisión de una persona');
+    expect(s).toContain('Requiere una decisión humana');
     expect(s).toContain('Pedir confirmación');
   });
   it('un resultado menor o que cumple va cerrado; la etiqueta de severidad puede personalizarse', () => {

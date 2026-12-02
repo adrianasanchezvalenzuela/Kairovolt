@@ -15,19 +15,28 @@ const tituloLimpio = (titulo: string): string => titulo.replace(/^\s*(?:[A-Z]{1,
  */
 export function aValidacionVistaResultado(r: ResultadoValidacion, idsAbribles: ReadonlySet<string>): ValidacionVista {
   const etiquetaCampo = (CAMPOS as Record<string, { etiqueta: string }>)[r.campo]?.etiqueta;
+  const documento = r.documentosOrigen[0]?.nombre;
   const documentoEspecifico = r.campo.startsWith('documento:') ? texto(r.valorEsperado) : null;
   const tituloBase = tituloLimpio(r.reglaNombre);
-  const titulo = /^documentos obligatorios por compuerta$/i.test(tituloBase) && documentoEspecifico
-    ? `${tituloBase} · ${documentoEspecifico}`
-    : tituloBase;
+  const titulo = r.reglaId === 'OBL-002' && documentoEspecifico
+    ? `Documento obligatorio: ${documentoEspecifico}`
+    : r.reglaId === 'OBL-001' && documento
+      ? `Campos obligatorios: ${documento}`
+      : r.reglaId === 'VIG-001' && documento
+        ? `Documento vencido: ${documento}`
+        : tituloBase;
+  const categoria = etiquetaLimpia(etiquetaCampo ?? r.campo.replace(/^documento:/i, ''));
+  const explicacion = r.reglaId === 'OBL-002'
+    ? `No se encontró en el expediente${r.compuerta ? ` de ${r.compuerta}` : ''}.`
+    : r.explicacion;
   return {
     id: r.huella,
     titulo,
     resultado: r.resultado,
     severidad: r.severidad,
-    categoria: etiquetaLimpia(etiquetaCampo ?? r.campo),
+    categoria,
     reglaId: r.reglaId,
-    explicacion: r.explicacion,
+    explicacion,
     esperado: texto(r.valorEsperado),
     encontrado: texto(r.valorEncontrado),
     evidencias: r.documentosOrigen.map((d) => ({ ...(idsAbribles.has(d.id) && { documentoId: d.id }), documento: d.nombre, valor: texto(d.valor), ...(etiquetaCampo && { campo: etiquetaCampo }) })),

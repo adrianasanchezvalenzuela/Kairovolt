@@ -63,7 +63,7 @@ export function PortalAcceso() {
         <section className="kvp-acceso__marca" aria-labelledby="marca-titulo">
           <MarcaPortal />
           <div className="kvp-acceso__relato">
-            <h1 id="marca-titulo">Tu interconexión<br /> empieza aquí.</h1>
+            <h1 id="marca-titulo">Tu proyecto<br /> empieza aquí.</h1>
             <p className="kvp-acceso__intro">Prepara tu expediente con acompañamiento de IDC y sigue cada avance de tu proyecto en un solo lugar.</p>
           </div>
           <EnergiaPortal className="kvp-acceso__grafica" />
@@ -87,7 +87,6 @@ export function PortalAcceso() {
               <button type="submit" className="kvp-boton" disabled={enviando || folio === '' || codigo === ''}>{enviando ? 'Validando acceso…' : 'Entrar a mi expediente'}<ArrowRight size={19} aria-hidden="true" /></button>
             </form>
             {estado && !estado.disponible && <div style={{ marginTop: 14 }}><AlertPanel tono="alerta">El portal no está disponible por ahora. Contacta a IDC.</AlertPanel></div>}
-            {estado?.demo && estado.codigoDemo && <div className="kvp-demo" role="note"><strong>Modo demostración.</strong> Folio KV-2026-004 · código <code>{estado.codigoDemo}</code>. Son datos de prueba.</div>}
             <p className="kvp-acceso__ayuda">¿No tienes código? Solicítalo a tu contacto en IDC.</p>
             {import.meta.env.DEV && <p className="kvp-acceso__ayuda"><a href="/demo/portal/demos">Explorar demostraciones</a></p>}
           </div>

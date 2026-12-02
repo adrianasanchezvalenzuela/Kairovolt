@@ -21,18 +21,17 @@ interface Props {
 export function ObservacionesTable({ observaciones, onCerrar, ocupado }: Props) {
   if (observaciones.length === 0) return <EmptyState compacto titulo="Sin observaciones" descripcion="Aún no hay observaciones registradas para este proyecto." />;
   return (
-    <div className="kv-tabla-scroll"><table className="kv-tabla-compacta">
-      <thead><tr><th>Compuerta</th><th>Origen</th><th>Observación</th><th>Responsable</th><th>Compromiso</th><th>Seguimiento</th>{onCerrar && <th />}</tr></thead>
+    <div className="kv-tabla-scroll kv-tabla-scroll--ajustada"><table className="kv-tabla-observaciones">
+      <thead><tr><th>Observación</th><th>Seguimiento</th>{onCerrar && <th>Acción</th>}</tr></thead>
       <tbody>
         {observaciones.map(({ observacion: o, seguimiento }) => (
           <tr key={o.id}>
-            <td><span className="kv-mono">{o.compuerta}</span></td>
-            <td><StatusBadge tono="neutro">{o.origen.toUpperCase()}</StatusBadge></td>
-            <td>{o.descripcion}</td>
-            <td>{o.responsable ?? <span className="kv-suave">Sin asignar</span>}</td>
-            <td className="kv-mono">{o.fechaCompromiso ?? '—'}</td>
-            <td><StatusBadge tono={etiqueta[seguimiento].tono}>{etiqueta[seguimiento].texto}</StatusBadge></td>
-            {onCerrar && <td>{o.estado !== 'cerrada' && <Boton tamano="sm" disabled={ocupado} onClick={() => onCerrar(o)}>Cerrar</Boton>}</td>}
+            <th scope="row">
+              <span className="kv-doc__nombre">{o.descripcion}</span>
+              <span className="kv-doc__detalle">{o.compuerta} · {o.origen.toUpperCase()} · {o.responsable ?? 'Sin asignar'} · Compromiso: {o.fechaCompromiso ?? '—'}</span>
+            </th>
+            <td className="kv-doc__estado"><StatusBadge tono={etiqueta[seguimiento].tono} variante="suave">{etiqueta[seguimiento].texto}</StatusBadge></td>
+            {onCerrar && <td className="kv-doc__accion">{o.estado !== 'cerrada' && <Boton tamano="sm" disabled={ocupado} onClick={() => onCerrar(o)}>Cerrar</Boton>}</td>}
           </tr>
         ))}
       </tbody>

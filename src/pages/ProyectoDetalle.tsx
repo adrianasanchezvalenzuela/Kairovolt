@@ -100,7 +100,7 @@ export function ProyectoDetalle() {
         meta={<><span className="kv-mono">{proyecto.folio}</span> · {proyecto.municipio}, {proyecto.estado} · {proyecto.cliente}</>}
         acciones={proyecto.esMock && <Link to="/portal" className="kv-btn kv-btn--secundario kv-btn--sm">Abrir el portal del cliente</Link>}
       />
-      {proyecto.esMock && <p className="kv-demo"><strong>Caso demostrativo:</strong> datos de prueba (no son los del proyecto real). Las inconsistencias reproducen el caso de 40 kW; los documentos no tienen archivos.</p>}
+      {proyecto.esMock && tab !== 'validaciones' && <p className="kv-demo"><strong>Caso demostrativo:</strong> datos de prueba (no son los del proyecto real). Las inconsistencias reproducen el caso de 40 kW; los documentos no tienen archivos.</p>}
 
       <Tabs tabs={tabs} activa={tab} onCambiar={cambiarTab} etiqueta="Secciones del proyecto">
         {tab === 'resumen' && (
@@ -154,14 +154,14 @@ export function ProyectoDetalle() {
               </>
             )}
 
-            <div className="kv-dos-col">
-              <div>
+            <div className="kv-dos-col kv-resumen__datos">
+              <div className="kv-resumen__observaciones">
                 <h2>Observaciones</h2>
                 <ObservacionesTable observaciones={analisis.seguimiento.observaciones} {...(sincronizacion && { onCerrar: (o: Observacion) => void cerrarObservacionZoho(o) })} ocupado={cerrando} />
                 {errorCierre && <AlertPanel tono="error" onCerrar={() => setErrorCierre(null)}>{errorCierre}</AlertPanel>}
                 {sincronizacion && <NuevaObservacionForm folio={proyecto.folio} compuertaInicial="G1" sincronizacion={sincronizacion} onCreada={() => void pc.recargar()} />}
               </div>
-              <div>
+              <div className="kv-resumen__sistema">
                 <h2>Datos del sistema</h2>
                 {s ? (
                   <dl className="kv-dato">
@@ -182,7 +182,7 @@ export function ProyectoDetalle() {
 
         {tab === 'validaciones' && (
           <ValidacionesProyecto
-            proyecto={proyecto} analisis={analisis} permisos={permisos} usuario={nombreUsuario} hoy={hoy} enfocar={enfocar}
+            proyecto={proyecto} analisis={analisis} permisos={permisos} usuario={nombreUsuario} hoy={hoy} enfocar={enfocar} esDemostrativo={proyecto.esMock}
             acciones={{ registrarObservacion: pc.registrarObservacion, asignarResponsable: pc.asignarResponsable, resolver: pc.resolver }}
           />
         )}

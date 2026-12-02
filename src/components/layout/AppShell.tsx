@@ -39,8 +39,6 @@ export function AppShell() {
   }
 
   const zoho = zohoUi[integracion.zoho];
-  const puedeIniciar = sesion.loginHabilitado; // el login no depende de Zoho: también da acceso a la gestión de usuarios
-
   const secciones: SeccionNav[] = [
     { titulo: 'Operación', items: [{ to: '/panel', etiqueta: 'Panel', icono: '◧', exacto: true }, { to: '/proyectos', etiqueta: 'Proyectos', icono: '▤' }] },
     { titulo: 'Control', items: [
@@ -66,7 +64,7 @@ export function AppShell() {
   return (
     <div className="kv-shell">
       <a href="#contenido" className="kv-salto">Saltar al contenido</a>
-      <Sidebar inicio="/panel" marca="KairóVolt" subtitulo="Panel interno IDC" secciones={secciones} abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} pie="IDC Sistemas Eléctricos · Hermosillo" />
+      <Sidebar inicio="/" marca="KairóVolt" subtitulo="Panel interno IDC" secciones={secciones} abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} pie="IDC Sistemas Eléctricos · Hermosillo" />
       <div className="kv-shell__principal">
         <Topbar marca={{ texto: 'KairóVolt', to: '/panel' }} onMenu={() => setMenuAbierto((a) => !a)} menuAbierto={menuAbierto}>
           {fuente === 'zoho'
@@ -78,9 +76,9 @@ export function AppShell() {
               {usuario.nombre ?? usuario.correo} · {ROLES_USUARIO.find((r) => r.valor === usuario.rol)?.etiqueta}
             </Link>
           )}
-          {puedeIniciar && (sesion.autenticado
+          {sesion.autenticado
             ? <Boton tamano="sm" onClick={() => void cerrarSesion()}>Cerrar sesión</Boton>
-            : <Link to="/acceso" className="kv-btn kv-btn--secundario kv-btn--sm">Iniciar sesión</Link>)}
+            : <Link to="/acceso" className="kv-btn kv-btn--secundario kv-btn--sm">Iniciar sesión</Link>}
         </Topbar>
         <main id="contenido" className="kv-shell__contenido" tabIndex={-1}>
           <Outlet />
