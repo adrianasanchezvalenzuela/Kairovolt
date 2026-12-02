@@ -47,12 +47,10 @@ export function Dashboard() {
   const distribucion = distribucionPorEtapa(items);
   const maximo = Math.max(1, ...distribucion.map((d) => d.total));
   const pendientesDocs = Array.isArray(portal.recibidos) ? portal.recibidos.filter((x) => x.pendiente).length : '—';
-  const demo = items.some((i) => i.proyecto.esMock);
 
   return (
     <>
       <PageHeader titulo="Centro de control" meta={<>Interconexión CFE · {r.proyectos} proyecto(s) · al <span className="kv-mono">{hoy}</span> (Hermosillo)</>} />
-      {demo && <p className="kv-demo"><strong>Datos de demostración:</strong> los proyectos y trámites de esta cartera son ficticios y sirven para recorrer las etapas G0–G3.</p>}
 
       <ul className="kv-metricas" aria-label="Resumen de la cartera">
         <Metrica nombre="Proyectos activos" valor={activos} detalle={`${r.proyectos - activos} concluido(s)`} to="/proyectos?estado=activos" />

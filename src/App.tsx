@@ -1,6 +1,6 @@
 import { BASE_DEMO, esRutaDemo } from '@/demo/modo';
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { PortalLayout } from '@/components/layout/PortalLayout';
 import { FuenteDatosProvider } from '@/hooks/FuenteDatos';
@@ -54,6 +54,12 @@ function EnlaceIdcAnterior() {
   return <Navigate to={'/portal-idc?tab=revision' + (folio ? '&folio=' + folio : '')} replace />;
 }
 
+function EntradaAdmin() {
+  const { '*': resto } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/' + (resto || 'panel'), search }} replace />;
+}
+
 /** La landing pública vive fuera de /demo: volver a ella recarga la app ya sin el backend de demostración. */
 function SalirALanding() {
   useEffect(() => { window.location.replace('/'); }, []);
@@ -79,6 +85,8 @@ export function App() {
         <Route index element={demo ? <SalirALanding /> : <Landing />} />
         <Route element={<AppShell />}>
           <Route path="panel" element={<Dashboard />} />
+          {/* /admin (real) y /demo/admin (demostración) son las entradas con nombre al panel. */}
+          <Route path="admin/*" element={<EntradaAdmin />} />
           <Route path="proyectos" element={<Proyectos />} />
           <Route path="documentos" element={<Documentos />} />
           <Route path="validaciones" element={<Validaciones />} />

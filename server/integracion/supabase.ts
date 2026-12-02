@@ -29,6 +29,8 @@ export function crearRegistroSupabase(sb: ClienteSupabase): RepositorioSincroniz
       return filas?.[0] ? aRegistro(filas[0]) : null;
     },
     async registrar(r) {
+      // Una simulación no escribe en ningún servicio; además la tabla solo admite ok, error y omitido.
+      if (r.estado === 'simulado' || r.accion === 'simulado') return;
       await sb.rest('POST', '/sincronizaciones', aFila(r));
     },
     async recientes({ folio, limite = 50 } = {}) {

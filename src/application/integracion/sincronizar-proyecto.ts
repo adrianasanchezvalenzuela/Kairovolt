@@ -59,6 +59,8 @@ export async function sincronizarProyecto(
   deps: DependenciasSincronizacion, p: ProyectoSincronizable, opc: OpcionesSincronizacion,
 ): Promise<ResultadoSincronizacionProyecto> {
   const o = { simular: opc.simular };
+  /** Todo registro de una simulación queda marcado, también sus pasos omitidos o fallidos: la bitácora persistente no los guarda. */
+  const marca = opc.simular ? { accion: 'simulado' as const } : {};
   const pasos: ResultadoPasoSync[] = [];
   const advertencias: string[] = [];
 
@@ -69,7 +71,7 @@ export async function sincronizarProyecto(
     const clave = `${p.folio}|${destino}|${operacion}|${huellaEstable(contenido)}`;
     const base = { id: deps.nuevoId(), clave, folio: p.folio, destino, operacion, creadoEn: deps.ahora() };
     const anotar = async (r: Omit<RegistroSync, 'id' | 'clave' | 'folio' | 'destino' | 'operacion' | 'creadoEn'>, extra: Partial<ResultadoPasoSync> = {}) => {
-      await deps.registro.registrar({ ...base, ...r });
+      await deps.registro.registrar({ ...base, ...r, ...marca });
       pasos.push({ clave, destino, operacion, estado: r.estado, accion: r.accion, idExterno: r.idExterno, error: r.error, ...extra });
     };
 
@@ -99,7 +101,7 @@ export async function sincronizarProyecto(
 
   const omitirDependiente = async (destino: DestinoSync, operacion: string, motivo: string) => {
     const clave = `${p.folio}|${destino}|${operacion}|dependiente`;
-    await deps.registro.registrar({ id: deps.nuevoId(), clave, folio: p.folio, destino, operacion, estado: 'omitido', accion: null, idExterno: null, error: motivo, categoriaError: null, intentos: 0, creadoEn: deps.ahora() });
+    await deps.registro.registrar({ id: deps.nuevoId(), clave, folio: p.folio, destino, operacion, estado: 'omitido', accion: null, idExterno: null, error: motivo, categoriaError: null, intentos: 0, creadoEn: deps.ahora(), ...marca });
     pasos.push({ clave, destino, operacion, estado: 'omitido', accion: null, idExterno: null, error: motivo });
   };
   const ref = (destino: DestinoSync, tipo: string) => (id: string): ReferenciaExterna => ({ folio: p.folio, sistema: SISTEMA_DE[destino], tipo, idExterno: id });

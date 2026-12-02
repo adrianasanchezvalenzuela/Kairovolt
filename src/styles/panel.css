@@ -97,6 +97,21 @@ a.kv-metrica:hover { background: var(--kv-hielo); }
 .kv-conexiones > li { background: #fff; border: 1px solid var(--kv-borde); border-radius: var(--kv-radio); padding: 14px; display: grid; gap: 6px; align-content: start; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .kv-conexiones h3 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .kv-conexiones p { margin: 0; }
+.kv-conexiones h3 { margin: 0; }
+.kv-conexion__cab { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; }
+.kv-conexion__cab > .kv-badge { grid-column: 1 / -1; justify-self: start; }
+.kv-conexion__icono { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--kv-radio); background: var(--kv-hielo); color: var(--kv-teal); }
+.kv-conexion__niveles { display: grid; grid-template-columns: 110px 1fr; gap: 4px 8px; margin: 4px 0; }
+.kv-conexion__niveles dt { color: var(--kv-texto-suave); }
+.kv-conexion__niveles dd { margin: 0; }
+.kv-conexion__error { color: #9b2c23; }
+.kv-conexion__pasos { margin: 0; padding-left: 18px; color: var(--kv-texto-suave); }
+.kv-conexion__pie { display: flex; gap: 8px; }
+.kv-conexion__detalle { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.kv-conexion__detalle li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.kv-conexion__detalle small { grid-column: 1 / -1; color: var(--kv-texto-suave); }
+.kv-conexion__futuro { display: flex; gap: 8px; align-items: center; }
+.kv-acciones-fila { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* Tablas de texto largo: sin cortar palabras ni desbordar */
 .kv-tabla-scroll > table.kv-tabla-texto { table-layout: auto; min-width: 560px; }

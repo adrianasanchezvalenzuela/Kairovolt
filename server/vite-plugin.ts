@@ -14,7 +14,8 @@ export function kairovoltApi(): Plugin {
     name: 'kairovolt-api',
     configureServer(server) {
       const env = join(server.config.root, 'server', '.env');
-      if (existsSync(env)) process.loadEnvFile(env); // no pisa variables ya definidas en el entorno
+      // Las pruebas nunca cargan credenciales locales.
+      if (existsSync(env) && !process.env.VITEST) process.loadEnvFile(env); // no pisa variables ya definidas en el entorno
       const config = leerConfig(process.env);
       const listener = getRequestListener(crearApp(config, fetch, Date.now, true).fetch);
       server.middlewares.use((req, res, next) => {

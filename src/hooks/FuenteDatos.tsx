@@ -50,14 +50,15 @@ export function FuenteDatosProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<Valor | null>(() => {
     if (!estado) return null;
     const { fuente, motivoMock } = elegirFuente(estado.integracion.zoho, estado.sesion);
-    // Modo demo aislado: fuente MOCK sin sesión real → catálogo local (el panel muestra el rótulo «Datos MOCK»).
-    catalogoRepositorio.usarLocal(esRutaDemo() || (fuente !== 'zoho' && !estado.sesion.autenticado));
+    // La ruta decide: solo la demostración usa datos de ejemplo. En el panel real un servicio caído produce un error.
+    const demo = esRutaDemo();
+    catalogoRepositorio.usarLocal(demo);
     return {
       ...estado,
       fuente,
       motivoMock,
-      repositorio: fuente === 'zoho' ? proyectoRepositorioZoho : proyectoRepositorioMock,
-      catalogo: fuente === 'zoho' ? catalogoRepositorio : catalogoRepositorioMock,
+      repositorio: demo ? proyectoRepositorioMock : proyectoRepositorioZoho,
+      catalogo: demo ? catalogoRepositorioMock : catalogoRepositorio,
       usuario: estado.sesion.usuario,
       // Solo se ofrece sincronizar si el rol puede (el backend lo vuelve a exigir en cada petición).
       sincronizacion: fuente === 'zoho' && puede(estado.sesion.usuario?.rol, 'sincronizar_zoho') ? sincronizacionRepositorio : null,

@@ -41,7 +41,7 @@ describe('comprobación de conexiones', () => {
     expect(de('zoho_crm')).toMatchObject({ configurado: true, autenticado: true, lecturaVerificada: false });
     expect(de('zoho_projects')).toMatchObject({ lecturaVerificada: true });
     expect(de('zoho_workdrive')).toMatchObject({ configurado: false, lecturaVerificada: null });
-    expect(de('whatsapp').configurado).toBe(false);
+    expect(conexiones.map((c) => c.id)).not.toContain('whatsapp');
     expect(de('correo').configurado).toBe(false);
     const escrituras = llamadas.filter((c) => c.metodo !== 'GET' && !c.url.includes('/oauth/v2/token'));
     expect(escrituras).toEqual([]);

@@ -1,5 +1,6 @@
 import type { EstadoIntegracionAdmin, IntegracionAdminRepositorio, RegistroSincronizacion, ResultadoSimulacion } from '@/application/integracion-admin';
 import type { ResultadoVerificacion } from '@/application/conexiones';
+import type { ListadoVinculos } from '@/application/vinculos';
 import { api } from './http';
 
 const texto = (d: Record<string, unknown>, status: number) =>
@@ -11,10 +12,19 @@ export const integracionAdminHttp: IntegracionAdminRepositorio = {
     if (status !== 200) throw new Error(texto(data, status));
     return data as unknown as EstadoIntegracionAdmin;
   },
-  async verificar() {
-    const { status, data } = await api('GET', '/api/admin/integracion/verificar');
+  async verificar(servicios) {
+    const { status, data } = await api('GET', `/api/admin/integracion/verificar${servicios ? `?servicios=${servicios.join(',')}` : ''}`);
     if (status !== 200) throw new Error(texto(data, status));
     return data as unknown as ResultadoVerificacion;
+  },
+  async proyectos() {
+    const { status, data } = await api('GET', '/api/admin/integracion/proyectos');
+    if (status !== 200) throw new Error(data.error === 'no_configurado' ? 'Zoho no está configurado en el servidor.' : texto(data, status));
+    return data as unknown as ListadoVinculos;
+  },
+  async vincular(folio, zohoId) {
+    const { status, data } = await api('POST', '/api/admin/integracion/vincular', { folio, zohoId, confirmar: true });
+    if (status !== 200) throw new Error(texto(data, status));
   },
   async registro(folio) {
     const { status, data } = await api('GET', `/api/admin/integracion/registro${folio ? `?folio=${encodeURIComponent(folio)}` : ''}`);

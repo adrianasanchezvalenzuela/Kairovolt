@@ -36,7 +36,9 @@ import { ESTADOS_CITA, TIPOS_VISITA, type EstadoCita, type TipoVisita } from '..
 import { derivarSecretoPortal } from './portal/sesion';
 import { crearAccesosSupabase, crearAlmacenSupabase, crearRecepcionesSupabase } from './portal/supabase';
 import { crearIntegracion } from './integracion/fabrica';
-import { verificarConexiones } from './integracion/verificar';
+import { limpiarError, verificarConexiones } from './integracion/verificar';
+import { listarVinculos } from './integracion/vinculos';
+import { IDS_SERVICIO } from '../src/application/conexiones';
 import { aProyectoKv } from './zoho/adaptar';
 import { crearZohoAuth, ZohoError, type FetchFn } from './zoho/auth';
 import { crearClienteZoho } from './zoho/cliente';
@@ -611,7 +613,38 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
 
   /** Comprobación de solo lectura de cada servicio. No escribe ni envía nada. */
   app.get('/api/admin/integracion/verificar', (c) =>
-    conErrores(c, async () => c.json(await verificarConexiones({ config, cli, sb, obtenerSesion, fetchFn, ahora, registros: () => integracion.deps.registro.recientes({ limite: 100 }) }))));
+    conErrores(c, async () => {
+      const pedidos = c.req.query('servicios')?.split(',');
+      const solo = pedidos && IDS_SERVICIO.filter((id) => pedidos.includes(id));
+      if (solo && solo.length === 0) return c.json({ error: 'datos_invalidos' }, 400);
+      return c.json(await verificarConexiones({ config, cli, sb, obtenerSesion, fetchFn, ahora, registros: () => integracion.deps.registro.recientes({ limite: 100 }) }, solo));
+    }));
+
+  // ---- Proyectos existentes en Zoho Projects y su relación con Supabase. La lectura no escribe nada. ----
+  const vinculos = () => listarVinculos({ cli: cli!, sb, projectsUrl: config.zoho!.projectsUrl, ahora, puedeVincular: config.permitirVinculos === true, registros: () => integracion.deps.registro.recientes({ limite: 200 }) });
+  app.get('/api/admin/integracion/proyectos', zohoRequerido, (c) =>
+    conErrores(c, async () => {
+      if (!cli!.portalId) return c.json({ error: 'sin_portal', detalle: 'Falta ZOHO_PROJECTS_PORTAL_ID en el servidor.' }, 503);
+      try { return c.json(await vinculos()); }
+      catch (e) { return c.json({ error: 'zoho_projects', detalle: `Zoho Projects: ${limpiarError(e)}` }, 502); }
+    }));
+
+  /** Body: { folio, zohoId, confirmar: true }. Escribe SOLO la referencia en Supabase, tras volver a comprobar folio, ids y duplicados. */
+  app.post('/api/admin/integracion/vincular', exigir('gestionar_portal'), bodyLimit({ maxSize: 1024 }), zohoRequerido, supabaseRequerido, (c) =>
+    conErrores(c, async () => {
+      if (config.permitirVinculos !== true) return c.json({ error: 'escritura_deshabilitada', detalle: 'La escritura de vínculos no está habilitada en el servidor (KV_PERMITIR_VINCULOS).' }, 403);
+      const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+      const folio = str(b?.folio, 40)?.toUpperCase();
+      const zohoId = str(b?.zohoId, 40);
+      if (!folio || !FOLIO.test(folio) || !zohoId || b?.confirmar !== true) return c.json({ error: 'datos_invalidos' }, 400);
+      const p = (await vinculos()).proyectos.find((x) => x.zohoId === zohoId);
+      if (!p || p.folio !== folio || p.vinculo !== 'sin_vincular') {
+        return c.json({ error: 'no_vinculable', detalle: p?.problemas[0] ?? 'El folio y el proyecto ya no coinciden o ya están vinculados.' }, 409);
+      }
+      await integracion.deps.referencias.guardar({ folio, sistema: 'zoho_projects', tipo: 'proyecto', idExterno: zohoId, url: p.urlZoho });
+      const auditado = await registrarEvento(sb!, c.get('actor'), { entidad: 'zoho_vinculo', folio, accion: 'proyecto_vinculado', detalles: { zohoId } });
+      return c.json({ ok: true, auditado });
+    }));
 
   app.get('/api/admin/integracion/registro', (c) =>
     conErrores(c, async () => {

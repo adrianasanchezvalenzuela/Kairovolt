@@ -20,7 +20,7 @@ const campo = { padding: '8px 10px', font: 'inherit', border: '1px solid var(--k
 const boton = { padding: '8px 16px', font: 'inherit', fontWeight: 600, color: '#fff', background: 'var(--kv-teal)', border: 0, borderRadius: 'var(--kv-radio)', cursor: 'pointer' } as const;
 
 export function Acceso() {
-  const { sesion, iniciarSesionConCorreo, iniciarSesionConToken } = useFuenteDatos();
+  const { sesion, integracion, iniciarSesionConCorreo, iniciarSesionConToken } = useFuenteDatos();
   const navigate = useNavigate();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -62,7 +62,10 @@ export function Acceso() {
     return (
       <>
         <h1>Iniciar sesión</h1>
-        <AlertPanel tono="error">El acceso no está configurado en el backend (falta SUPABASE_PUBLISHABLE_KEY o ADMIN_TOKEN en server/.env).</AlertPanel>
+        <AlertPanel tono="error">{integracion.zoho === 'backend_no_disponible'
+          ? 'El backend no responde. Inicia la aplicación con «npm run dev» o «npm start»; «vite preview» solo sirve la interfaz.'
+          : 'El acceso no está configurado en el backend (falta SUPABASE_PUBLISHABLE_KEY o ADMIN_TOKEN en server/.env).'}</AlertPanel>
+        <p><a href="/demo/panel">Abrir la demostración</a></p>
       </>
     );
   }

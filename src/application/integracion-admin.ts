@@ -1,4 +1,5 @@
-import type { ResultadoVerificacion } from './conexiones';
+import type { IdServicio, ResultadoVerificacion } from './conexiones';
+import type { ListadoVinculos } from './vinculos';
 import { NOMBRE_COMPUERTA, ORDEN_COMPUERTAS } from '@/domain/compuertas/compuerta';
 import type { Proyecto } from '@/domain/proyecto/proyecto';
 
@@ -15,14 +16,14 @@ export interface RegistroSincronizacion {
   folio: string;
   destino: string;
   operacion: string;
-  estado: 'ok' | 'error' | 'omitido';
+  estado: 'ok' | 'error' | 'omitido' | 'simulado';
   accion: string | null;
   error: string | null;
   categoriaError: string | null;
   creadoEn: string;
 }
 
-export interface PasoSincronizacion { clave: string; destino: string; operacion: string; estado: 'ok' | 'error' | 'omitido'; accion: string | null; error: string | null }
+export interface PasoSincronizacion { clave: string; destino: string; operacion: string; estado: 'ok' | 'error' | 'omitido' | 'simulado'; accion: string | null; error: string | null }
 
 export interface ResultadoSimulacion {
   folio: string;
@@ -39,7 +40,11 @@ export interface TareaEnvio { clave: string; nombre: string; inicioPlan: string 
 export interface IntegracionAdminRepositorio {
   estado(): Promise<EstadoIntegracionAdmin>;
   /** Comprobación de solo lectura de cada servicio. */
-  verificar(): Promise<ResultadoVerificacion>;
+  verificar(servicios?: readonly IdServicio[]): Promise<ResultadoVerificacion>;
+  /** Proyectos existentes en Zoho Projects. Solo lectura. */
+  proyectos(): Promise<ListadoVinculos>;
+  /** Escribe la referencia folio-proyecto en Supabase; el servidor vuelve a comprobar y puede tenerlo deshabilitado. */
+  vincular(folio: string, zohoId: string): Promise<void>;
   registro(folio?: string): Promise<RegistroSincronizacion[]>;
   simular(p: { folio: string; nombre: string; tareas: TareaEnvio[]; subcarpetas: string[] }): Promise<ResultadoSimulacion>;
 }
