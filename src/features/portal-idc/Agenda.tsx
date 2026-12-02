@@ -11,13 +11,16 @@ import { esFolioDocumentalDemo, leerExpedienteDemo, pendientesDemo } from '@/dem
 import { useTramiteDemo } from '@/demo/tramite-demo';
 import { esRutaDemo } from '@/demo/modo';
 import { useCartera } from '@/hooks/useExpediente';
+import { useFuenteDatos } from '@/hooks/FuenteDatos';
 import { citaPendiente, type AgendaDemo } from './agenda-demo';
 import { Estado, SectionTitle, type Tono } from './comun';
 
 /** Nombre del cliente tomado del expediente con ese folio; nunca un nombre de ejemplo. */
 function useNombreCliente() {
   const { items } = useCartera();
-  return (folio: string) => items?.find((i) => i.proyecto.folio === folio)?.proyecto.cliente ?? 'Cliente sin expediente';
+  const { fuente } = useFuenteDatos();
+  const confiable = esRutaDemo() || fuente === 'zoho';
+  return (folio: string) => (confiable ? items : null)?.find((i) => i.proyecto.folio === folio)?.proyecto.cliente ?? 'Cliente sin expediente';
 }
 
 type Vista = 'Mensual' | 'Semanal' | 'Diaria';

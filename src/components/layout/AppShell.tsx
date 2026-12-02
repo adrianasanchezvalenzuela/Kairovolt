@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { CalendarRange, ChartColumn, ClipboardCheck, ExternalLink, FileText, FolderKanban, Inbox, LayoutDashboard, MonitorSmartphone, Plug, Settings, Users, CircleUser, Zap, type LucideIcon } from 'lucide-react';
 import type { EstadoZohoUi, MotivoMock } from '@/application/integracion';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
 import { puede } from '@/domain/usuarios/permisos';
@@ -26,8 +27,10 @@ const motivoUi: Record<MotivoMock, string> = {
   error_zoho: 'error de conexión con Zoho',
 };
 
+const icono = (I: LucideIcon) => <I size={17} strokeWidth={1.75} />;
+
 const RUTAS_SIN_SESION = ['/acceso', '/restablecer', '/componentes'];
-const RUTAS_DE_DATOS = /^\/(panel|proyectos|documentos|validaciones|cronograma|seguimiento-cfe|indicadores)(\/|$)/;
+const RUTAS_DE_DATOS = /^\/(panel|proyectos|documentos|validaciones|cronograma|seguimiento-cfe|indicadores|portal-idc)(\/|$)/;
 
 export function AppShell() {
   const { integracion, sesion, usuario, fuente, motivoMock, cerrarSesion } = useFuenteDatos();
@@ -53,22 +56,22 @@ export function AppShell() {
 
   const zoho = zohoUi[integracion.zoho];
   const secciones: SeccionNav[] = [
-    { titulo: 'Operación', items: [{ to: '/panel', etiqueta: 'Panel', icono: '◧', exacto: true }, { to: '/proyectos', etiqueta: 'Proyectos', icono: '▤' }] },
+    { titulo: 'Operación', items: [{ to: '/panel', etiqueta: 'Centro de control', icono: icono(LayoutDashboard), exacto: true }, { to: '/proyectos', etiqueta: 'Proyectos', icono: icono(FolderKanban) }] },
     { titulo: 'Control', items: [
-      { to: '/documentos', etiqueta: 'Documentos', icono: '▭' }, { to: '/validaciones', etiqueta: 'Validaciones', icono: '✓' }, { to: '/cronograma', etiqueta: 'Cronograma', icono: '▦' },
-      ...(!demo && puede(usuario?.rol, 'gestionar_validaciones') ? [{ to: '/bandeja', etiqueta: 'Bandeja IDC', icono: '▤' }] : []),
-      { to: '/seguimiento-cfe', etiqueta: 'Seguimiento CFE', icono: '⚡' }, { to: '/indicadores', etiqueta: 'Indicadores', icono: '%' },
+      { to: '/documentos', etiqueta: 'Documentos', icono: icono(FileText) }, { to: '/validaciones', etiqueta: 'ReadyCheck', icono: icono(ClipboardCheck) }, { to: '/cronograma', etiqueta: 'Cronograma', icono: icono(CalendarRange) },
+      ...(!demo && puede(usuario?.rol, 'gestionar_validaciones') ? [{ to: '/bandeja', etiqueta: 'Bandeja IDC', icono: icono(Inbox) }] : []),
+      { to: '/seguimiento-cfe', etiqueta: 'Seguimiento CFE', icono: icono(Zap) }, { to: '/indicadores', etiqueta: 'Indicadores', icono: icono(ChartColumn) },
     ] },
-    { titulo: 'Sistema', items: [{ to: '/integraciones', etiqueta: 'Integraciones', icono: '⇄' }, { to: '/configuracion', etiqueta: 'Configuración', icono: '⚙' }] },
+    { titulo: 'Sistema', items: [{ to: '/integraciones', etiqueta: 'Integraciones', icono: icono(Plug) }, { to: '/configuracion', etiqueta: 'Configuración', icono: icono(Settings) }] },
     ...(!demo && (puede(usuario?.rol, 'gestionar_usuarios') || usuario)
       ? [{ titulo: 'Cuenta', items: [
-        ...(puede(usuario?.rol, 'gestionar_usuarios') ? [{ to: '/usuarios', etiqueta: 'Usuarios', icono: '☺' }] : []),
-        ...(usuario ? [{ to: '/cuenta', etiqueta: 'Mi cuenta', icono: '☻' }] : []),
+        ...(puede(usuario?.rol, 'gestionar_usuarios') ? [{ to: '/usuarios', etiqueta: 'Usuarios', icono: icono(Users) }] : []),
+        ...(usuario ? [{ to: '/cuenta', etiqueta: 'Mi cuenta', icono: icono(CircleUser) }] : []),
       ] }]
       : []),
     { titulo: 'Clientes', items: [
-      { to: '/portal-idc', etiqueta: 'Gestión del portal', icono: '☑' },
-      { to: demo ? '/portal/demos' : '/portal/acceso', etiqueta: 'Portal del cliente', icono: '↗' },
+      { to: '/portal-idc', etiqueta: 'Gestión del portal', icono: icono(MonitorSmartphone) },
+      { to: demo ? '/portal/demos' : '/portal/acceso', etiqueta: 'Portal del cliente', icono: icono(ExternalLink) },
     ] },
   ];
 

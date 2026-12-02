@@ -23,9 +23,11 @@ const FILTROS = ['todos', 'cita', 'documento', 'consulta', 'cfe'] as const;
 
 export function Atencion() {
   const demo = esRutaDemo();
-  const { usuario } = useFuenteDatos();
+  const { usuario, fuente } = useFuenteDatos();
   const portal = useActividadPortal(puede(usuario?.rol, 'gestionar_validaciones'));
-  const { items } = useCartera();
+  const cartera = useCartera();
+  // En modo real, sin Zoho no se mezclan observaciones de datos de prueba con pendientes reales.
+  const items = demo || fuente === 'zoho' ? cartera.items : [];
   const [tipo, setTipo] = useFiltroUrl<(typeof FILTROS)[number]>('tipo', 'todos', FILTROS);
   const [q, setQ] = useFiltroUrl('q', '');
 
