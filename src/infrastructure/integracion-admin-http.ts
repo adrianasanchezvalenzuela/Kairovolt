@@ -1,4 +1,5 @@
 import type { EstadoIntegracionAdmin, IntegracionAdminRepositorio, RegistroSincronizacion, ResultadoSimulacion } from '@/application/integracion-admin';
+import type { ResultadoVerificacion } from '@/application/conexiones';
 import { api } from './http';
 
 const texto = (d: Record<string, unknown>, status: number) =>
@@ -9,6 +10,11 @@ export const integracionAdminHttp: IntegracionAdminRepositorio = {
     const { status, data } = await api('GET', '/api/admin/integracion/estado');
     if (status !== 200) throw new Error(texto(data, status));
     return data as unknown as EstadoIntegracionAdmin;
+  },
+  async verificar() {
+    const { status, data } = await api('GET', '/api/admin/integracion/verificar');
+    if (status !== 200) throw new Error(texto(data, status));
+    return data as unknown as ResultadoVerificacion;
   },
   async registro(folio) {
     const { status, data } = await api('GET', `/api/admin/integracion/registro${folio ? `?folio=${encodeURIComponent(folio)}` : ''}`);

@@ -1,3 +1,4 @@
+import type { ResultadoVerificacion } from './conexiones';
 import { NOMBRE_COMPUERTA, ORDEN_COMPUERTAS } from '@/domain/compuertas/compuerta';
 import type { Proyecto } from '@/domain/proyecto/proyecto';
 
@@ -37,6 +38,8 @@ export interface TareaEnvio { clave: string; nombre: string; inicioPlan: string 
 /** Puerto de la administración de la integración. Solo SIMULA: la escritura real no se ofrece desde la interfaz en esta fase. */
 export interface IntegracionAdminRepositorio {
   estado(): Promise<EstadoIntegracionAdmin>;
+  /** Comprobación de solo lectura de cada servicio. */
+  verificar(): Promise<ResultadoVerificacion>;
   registro(folio?: string): Promise<RegistroSincronizacion[]>;
   simular(p: { folio: string; nombre: string; tareas: TareaEnvio[]; subcarpetas: string[] }): Promise<ResultadoSimulacion>;
 }

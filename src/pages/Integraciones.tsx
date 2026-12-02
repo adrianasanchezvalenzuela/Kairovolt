@@ -4,6 +4,8 @@ import { tareasDeCompuertas, type EstadoIntegracionAdmin, type RegistroSincroniz
 import { puede } from '@/domain/usuarios/permisos';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
 import { useCartera } from '@/hooks/useExpediente';
+import { esRutaDemo } from '@/demo/modo';
+import { Conexiones } from '@/components/feature/Conexiones';
 import { integracionAdminRepositorio } from '@/infrastructure';
 import { AlertPanel } from '@/components/ui/AlertPanel';
 import { Boton } from '@/components/ui/Boton';
@@ -59,9 +61,11 @@ export function Integraciones() {
 
   return (
     <>
-      <PageHeader titulo="Integraciones" meta="Estado real de la conexión con Zoho CRM, Projects y WorkDrive." />
+      <PageHeader titulo="Centro de integraciones" meta="Tener credenciales no es estar conectado: cada nivel se comprueba por separado." />
 
-      <section aria-label="Estado de Zoho">
+      <Conexiones demo={esRutaDemo()} autorizado={autorizado} />
+
+      <section aria-label="Estado de Zoho" className="kv-seccion">
         <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <StatusBadge tono={zoho.tono} variante="suave" tamano="md">Zoho: {zoho.t}</StatusBadge>
           <StatusBadge tono={fuente === 'zoho' ? 'ok' : 'alerta'} variante="suave" tamano="md">{fuente === 'zoho' ? 'La plataforma muestra datos reales' : 'La plataforma muestra datos MOCK'}</StatusBadge>

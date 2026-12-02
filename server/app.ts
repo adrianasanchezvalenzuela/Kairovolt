@@ -36,6 +36,7 @@ import { ESTADOS_CITA, TIPOS_VISITA, type EstadoCita, type TipoVisita } from '..
 import { derivarSecretoPortal } from './portal/sesion';
 import { crearAccesosSupabase, crearAlmacenSupabase, crearRecepcionesSupabase } from './portal/supabase';
 import { crearIntegracion } from './integracion/fabrica';
+import { verificarConexiones } from './integracion/verificar';
 import { aProyectoKv } from './zoho/adaptar';
 import { crearZohoAuth, ZohoError, type FetchFn } from './zoho/auth';
 import { crearClienteZoho } from './zoho/cliente';
@@ -607,6 +608,10 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
 
   app.get('/api/admin/integracion/estado', (c) =>
     c.json({ modo: integracion.modo, etiqueta: integracion.etiqueta, persistencia: integracion.persistencia, servicios: integracion.servicios }));
+
+  /** Comprobación de solo lectura de cada servicio. No escribe ni envía nada. */
+  app.get('/api/admin/integracion/verificar', (c) =>
+    conErrores(c, async () => c.json(await verificarConexiones({ config, cli, sb, obtenerSesion, fetchFn, ahora, registros: () => integracion.deps.registro.recientes({ limite: 100 }) }))));
 
   app.get('/api/admin/integracion/registro', (c) =>
     conErrores(c, async () => {
