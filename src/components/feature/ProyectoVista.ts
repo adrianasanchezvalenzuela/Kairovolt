@@ -18,6 +18,13 @@ export interface ProyectoVista {
   etapa?: string;
   /** Validaciones bloqueantes sin resolver; `null` = no se pueden evaluar (expediente no disponible). */
   bloqueantes?: number | null;
+  /** Potencia AC en kW; null si la fuente no la trae. */
+  potenciaKw?: number | null;
+  /** Obligatorios recibidos de la compuerta actual, ya redactado. */
+  documentos?: string | null;
+  proxima?: { texto: string; responsable: string | null; to: string };
+  /** Última fecha registrada (ISO). */
+  ultimoMovimiento?: string | null;
   /** Datos de demostración. */
   demo?: boolean;
 }

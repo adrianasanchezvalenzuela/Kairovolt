@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/componentes.css';
+import './styles/panel.css';
 import './styles/portal.css';
 import { App } from './App';
 import { esRutaDemo } from './demo/modo';
