@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { UMBRAL_SIN_MOVIMIENTO_DIAS } from '@/application/cartera';
 import { CONFIGURACION_BLOQUEO_POR_DEFECTO } from '@/domain/compuertas/bloqueo';
 import { NOMBRE_COMPUERTA } from '@/domain/compuertas/compuerta';
@@ -11,6 +10,9 @@ import { PERMISOS } from '@/domain/usuarios/permisos';
 import { puede } from '@/domain/usuarios/permisos';
 import { ROLES_USUARIO } from '@/domain/usuarios/rol';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
+import { useFiltroUrl } from '@/hooks/useFiltroUrl';
+import { esRutaDemo } from '@/demo/modo';
+import { AgendaConfigurada, Auditoria, Equipo, Modalidad, Notificaciones } from '@/components/feature/ConfiguracionSecciones';
 import type { RequisitoDocumental } from '@/domain/checklist/catalogo';
 import type { RevisionDigital } from '@/domain/checklist/preparacion';
 import { AlertPanel } from '@/components/ui/AlertPanel';
@@ -19,17 +21,23 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/Tabs';
 
-const TABS = [{ id: 'reglas', etiqueta: 'Reglas de validación' }, { id: 'requisitos', etiqueta: 'Requisitos por compuerta' }, { id: 'permisos', etiqueta: 'Permisos' }, { id: 'parametros', etiqueta: 'Parámetros' }];
+const TABS = [
+  { id: 'equipo', etiqueta: 'Equipo IDC' }, { id: 'permisos', etiqueta: 'Roles y permisos' }, { id: 'reglas', etiqueta: 'Reglas ReadyCheck' },
+  { id: 'requisitos', etiqueta: 'Requisitos documentales' }, { id: 'parametros', etiqueta: 'Parámetros operativos' }, { id: 'agenda', etiqueta: 'Agenda' },
+  { id: 'notificaciones', etiqueta: 'Notificaciones' }, { id: 'auditoria', etiqueta: 'Auditoría' },
+] as const;
 const TONO_SEV = { bloqueante: 'error', mayor: 'alerta', menor: 'info', informativa: 'neutro' } as const;
 const ACCIONES_ETIQUETA: Record<string, string> = {
   ver_datos: 'Ver datos', sincronizar_zoho: 'Sincronizar con Zoho', descubrir_zoho: 'Explorar Zoho (administración)', gestionar_usuarios: 'Gestionar usuarios',
-  aprobar_excepciones: 'Aprobar excepciones', gestionar_validaciones: 'Registrar observaciones y resoluciones', liberar_compuertas: 'Liberar compuertas',
+  aprobar_excepciones: 'Aprobar excepciones', gestionar_validaciones: 'Registrar observaciones y resoluciones', liberar_compuertas: 'Liberar compuertas', gestionar_portal: 'Gestionar el portal del cliente',
 };
 
-/** Configuración vigente, en solo lectura. Las reglas, umbrales y permisos viven en el dominio; aún no se editan desde la interfaz. */
+/** Configuración vigente. Cada sección dice si se edita aquí o es solo lectura; no se simulan guardados sin persistencia. */
 export function Configuracion() {
   const { usuario, fuente, catalogo: catalogoFuente } = useFuenteDatos();
-  const [tab, setTab] = useState('reglas');
+  const [tab, setTab] = useFiltroUrl<string>('seccion', 'equipo', TABS.map((t) => t.id));
+  const demo = esRutaDemo();
+  const editaRequisitos = fuente === 'zoho' && puede(usuario?.rol, 'gestionar_portal');
   const [requisitos, setRequisitos] = useState<RequisitoDocumental[] | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [guardandoModo, setGuardandoModo] = useState<string | null>(null);
@@ -52,13 +60,20 @@ export function Configuracion() {
 
   return (
     <>
-      <PageHeader titulo="Configuración" meta="Valores vigentes del sistema. Los marcados «supuesto» son propuestas por confirmar con IDC, no requisitos de CFE." acciones={puede(usuario?.rol, 'gestionar_usuarios') && <Link to="/usuarios" className="kv-btn kv-btn--secundario kv-btn--sm">Gestionar usuarios</Link>} />
-      <AlertPanel tono="info" variante="en-linea">IDC puede ajustar la modalidad de revisión por requisito. Las reglas, los permisos y los umbrales se configuran en el dominio.</AlertPanel>
+      <PageHeader titulo="Configuración" meta="Valores vigentes del sistema. Los marcados «supuesto» son propuestas por confirmar con IDC, no requisitos de CFE." />
       <Tabs tabs={TABS} activa={tab} onCambiar={setTab} etiqueta="Secciones de configuración">
+        {tab === 'equipo' && <Equipo puedeGestionar={puede(usuario?.rol, 'gestionar_usuarios')} />}
+        {tab === 'agenda' && <AgendaConfigurada />}
+        {tab === 'notificaciones' && <Notificaciones demo={demo} />}
+        {tab === 'auditoria' && <Auditoria demo={demo} autorizado={puede(usuario?.rol, 'gestionar_usuarios')} />}
+        {tab === 'reglas' && <Modalidad editable={false} nota="Las reglas se definen en el código del motor; cambiar una requiere una versión nueva." />}
+        {tab === 'requisitos' && <Modalidad editable={editaRequisitos} nota={editaRequisitos ? 'Puedes cambiar la modalidad de revisión digital; se guarda en Supabase.' : 'La modalidad de revisión digital se edita con datos reales y permiso de gestión del portal.'} />}
+        {tab === 'permisos' && <Modalidad editable={false} nota="El servidor exige esta matriz en cada petición." />}
+        {tab === 'parametros' && <Modalidad editable={false} nota="Valores del dominio." />}
         {tab === 'reglas' && (
           <ListaPaginada elementos={CATALOGO_REGLAS} porPagina={8} etiqueta="Reglas de validación">
           {(pagina) => <div className="kv-tabla-scroll">
-            <table aria-label="Catálogo de reglas">
+            <table className="kv-tabla-texto" aria-label="Catálogo de reglas">
               <thead><tr><th scope="col">Regla</th><th scope="col">Qué comprueba</th><th scope="col">Severidad</th><th scope="col">Decisión humana</th><th scope="col">Origen de los valores</th></tr></thead>
               <tbody>
                 {pagina.map((r) => (
@@ -82,7 +97,7 @@ export function Configuracion() {
             <h3 style={{ margin: '0 0 6px' }}>Requisitos documentales por compuerta</h3>
             <ListaPaginada elementos={requisitos} porPagina={8} etiqueta="Requisitos documentales">
             {(pagina) => <div className="kv-tabla-scroll">
-              <table aria-label="Requisitos documentales por compuerta">
+              <table className="kv-tabla-texto" aria-label="Requisitos documentales por compuerta">
                 <thead><tr><th scope="col">Documento / código</th><th scope="col">Etapa / categoría</th><th scope="col">Canal / obligación</th><th scope="col">Vigencia / aportante</th><th scope="col">IDC</th></tr></thead>
                 <tbody>
                   {pagina.map((r) => (
@@ -111,7 +126,7 @@ export function Configuracion() {
         {tab === 'permisos' && (
           <ListaPaginada elementos={Object.entries(PERMISOS)} porPagina={6} etiqueta="Permisos">
           {(pagina) => <div className="kv-tabla-scroll">
-            <table aria-label="Matriz de permisos">
+            <table className="kv-tabla-texto" aria-label="Matriz de permisos">
               <thead><tr><th scope="col">Acción</th>{ROLES_USUARIO.map((r) => <th key={r.valor} scope="col">{r.etiqueta}</th>)}</tr></thead>
               <tbody>
                 {pagina.map(([accion, roles]) => (
@@ -127,7 +142,7 @@ export function Configuracion() {
           </ListaPaginada>
         )}
         {tab === 'parametros' && (
-          <dl className="kv-dato" style={{ gridTemplateColumns: '260px minmax(0, 1fr)' }}>
+          <dl className="kv-dato">
             <dt>Meta PAER</dt><dd>Mayor a {META_PAER_PORCENTAJE}% por sesión semanal</dd>
             <dt>Compuertas con validaciones bloqueantes</dt><dd>{bloqueo.compuertasConValidaciones.join(', ')} (filtro anti-reingresos)</dd>
             <dt>Orígenes que bloquean su compuerta</dt><dd>{bloqueo.origenesQueBloquean.map((o) => o.toUpperCase()).join(', ')}</dd>

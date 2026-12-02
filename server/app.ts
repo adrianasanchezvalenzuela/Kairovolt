@@ -758,6 +758,15 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
       return c.json({ error: 'no_disponible' }, 503);
     }
   });
+  // ---- Bitácora de auditoría: solo lectura y solo administración. De cada evento sale quién, qué y sobre qué. ----
+  app.use('/api/admin/auditoria', exigir('gestionar_usuarios'), supabaseRequerido);
+  app.get('/api/admin/auditoria', (c) =>
+    conErrores(c, async () => {
+      const filas = await sb!.rest<{ created_at: string; entidad: string; accion: string; folio: string | null; actor: string | null }[]>(
+        'GET', '/auditoria_eventos?select=created_at,entidad,accion,folio,actor:detalles->>actor&order=created_at.desc&limit=50');
+      return c.json({ eventos: filas.map((f) => ({ fecha: f.created_at, entidad: f.entidad, accion: f.accion, folio: f.folio, actor: f.actor ?? 'sistema' })) });
+    }));
+
   const FOLIO_PORTAL = /^KV-(\d{4}|MOCK)-\d{3,}$/;
   const auditarPortal = async (actor: Actor, folio: string | null, accion: string, detalles: Record<string, unknown>) =>
     sb ? registrarEvento(sb, actor, { entidad: 'portal_acceso', folio, accion, detalles }) : undefined;
