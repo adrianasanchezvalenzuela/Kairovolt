@@ -1,3 +1,5 @@
+import { demoHabilitada } from '../demo/modo';
+
 /** Credenciales públicas de fixtures locales. El portal conectado a Supabase no las utiliza. */
 export const demosPortal = [
   {
@@ -55,13 +57,13 @@ export const FOLIOS_TRAMITE_DEMO: readonly string[] = [FOLIO_APROBADA_DEMO, FOLI
 export const esTramiteDemo = (vista: { demo: boolean; folio: string }) => vista.demo && FOLIOS_TRAMITE_DEMO.includes(vista.folio);
 
 export function esCapturaDemo(vista: { demo: boolean; folio: string }) {
-  return import.meta.env.DEV && vista.demo && vista.folio === FOLIO_CAPTURA_DEMO;
+  return demoHabilitada() && vista.demo && vista.folio === FOLIO_CAPTURA_DEMO;
 }
 
 export function esDocumentosDemo(vista: { demo: boolean; folio: string }) {
-  return import.meta.env.DEV && vista.demo && vista.folio === FOLIO_DOCUMENTOS_DEMO;
+  return demoHabilitada() && vista.demo && vista.folio === FOLIO_DOCUMENTOS_DEMO;
 }
 
 export function esCitaDemo(vista: { demo: boolean; folio: string }) {
-  return import.meta.env.DEV && vista.demo && vista.folio === FOLIO_CITA_DEMO;
+  return demoHabilitada() && vista.demo && vista.folio === FOLIO_CITA_DEMO;
 }

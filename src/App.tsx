@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { BASE_DEMO, esRutaDemo } from '@/demo/modo';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { PortalLayout } from '@/components/layout/PortalLayout';
@@ -43,9 +44,16 @@ const MiRecorrido = lazy(() => cargarTramite().then((m) => ({ default: m.MiRecor
 const ExpedienteFinal = lazy(() => cargarTramite().then((m) => ({ default: m.ExpedienteFinal })));
 const PortalVisita = lazy(() => import('@/pages/portal/PortalVisita').then((m) => ({ default: m.PortalVisita })));
 const Configuracion = lazy(() => import('@/pages/Configuracion').then((m) => ({ default: m.Configuracion })));
-const PortalDemos = import.meta.env.DEV ? lazy(() => import('@/pages/portal/PortalDemos').then((m) => ({ default: m.PortalDemos }))) : null;
-const IdcDemo = import.meta.env.DEV ? lazy(() => import('@/pages/IdcDemo').then((m) => ({ default: m.IdcDemo }))) : null;
-const PortalRevisionDemo = import.meta.env.DEV ? lazy(() => import('@/pages/portal/PortalRevisionDemo').then((m) => ({ default: m.PortalRevisionDemo }))) : null;
+// Solo se descargan en /demo.
+const PortalDemos = lazy(() => import('@/pages/portal/PortalDemos').then((m) => ({ default: m.PortalDemos })));
+const IdcDemo = lazy(() => import('@/pages/IdcDemo').then((m) => ({ default: m.IdcDemo })));
+const PortalRevisionDemo = lazy(() => import('@/pages/portal/PortalRevisionDemo').then((m) => ({ default: m.PortalRevisionDemo })));
+
+/** La landing pública vive fuera de /demo: volver a ella recarga la app ya sin el backend de demostración. */
+function SalirALanding() {
+  useEffect(() => { window.location.replace('/'); }, []);
+  return null;
+}
 
 /** Las pantallas del trámite posterior (contratos, instalación, recorrido, expediente final) solo existen en los demos 4 a 6. */
 function SoloTramite({ children }: { children: React.ReactNode }) {
@@ -57,13 +65,13 @@ function SoloTramite({ children }: { children: React.ReactNode }) {
 const Componentes = import.meta.env.DEV ? lazy(() => import('@/pages/Componentes').then((m) => ({ default: m.Componentes }))) : null;
 
 export function App() {
-  const demoLocal = import.meta.env.DEV && (window.location.pathname.startsWith('/demo/portal') || window.location.pathname.startsWith('/demo/idc'));
+  const demo = esRutaDemo();
   return (
     <FuenteDatosProvider>
-    <BrowserRouter basename={demoLocal ? '/demo' : '/'}>
+    <BrowserRouter basename={demo ? BASE_DEMO : '/'}>
       <Routes>
         {/* Inicio público: landing empresarial. El panel administrativo vive en /panel y sus rutas. */}
-        <Route index element={<Landing />} />
+        <Route index element={demo ? <SalirALanding /> : <Landing />} />
         <Route element={<AppShell />}>
           <Route path="panel" element={<Dashboard />} />
           <Route path="proyectos" element={<Proyectos />} />
@@ -83,7 +91,7 @@ export function App() {
           <Route path="restablecer" element={<Restablecer />} />
           <Route path="proyectos/:id" element={<ProyectoDetalle />} />
         </Route>
-        {IdcDemo && <Route path="idc/:folio?" element={<Suspense fallback={null}><IdcDemo /></Suspense>} />}
+        {demo && <Route path="idc/:folio?" element={<Suspense fallback={null}><IdcDemo /></Suspense>} />}
         {/* Prototipo visual: datos ficticios y estado local, aislado de Supabase y Zoho. */}
         <Route path="prototipo">
           <Route index element={<Portada />} />
@@ -101,7 +109,7 @@ export function App() {
           </Route>
         </Route>
         <Route path="portal" element={<PortalProveedor />}>
-          <Route index element={<Navigate to="/" replace />} />
+          <Route index element={<Navigate to={demo ? '/portal/demos' : '/'} replace />} />
           <Route element={<ConsultaLayout />}>
             <Route path="consulta" element={<ConsultaAsistente />} />
             <Route path="consulta/enviada" element={<ConsultaEnviada />} />
@@ -111,12 +119,12 @@ export function App() {
           </Route>
           <Route path="acceso" element={<PortalAcceso />} />
           <Route path="verificar-correo" element={<PortalVerificarCorreo />} />
-          {PortalDemos && <Route path="demos" element={<Suspense fallback={null}><PortalDemos /></Suspense>} />}
+          {demo && <Route path="demos" element={<Suspense fallback={null}><PortalDemos /></Suspense>} />}
           <Route element={<PortalLayout />}>
             <Route path="inicio" element={<PortalInicio />} />
             <Route path="visita" element={<Suspense fallback={<CargaPortal etiqueta="Preparando tu visita…" />}><PortalVisita /></Suspense>} />
             <Route path="cita" element={<Suspense fallback={<CargaPortal etiqueta="Preparando tu visita…" />}><PortalVisita /></Suspense>} />
-            {PortalRevisionDemo && <Route path="revision-demo" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo revisión de prueba…" />}><PortalRevisionDemo /></Suspense>} />}
+            {demo && <Route path="revision-demo" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo revisión de prueba…" />}><PortalRevisionDemo /></Suspense>} />}
             <Route path="contratos" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tus contratos…" />}><MisContratos /></Suspense></SoloTramite>} />
             <Route path="instalacion" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tu instalación…" />}><MiInstalacion /></Suspense></SoloTramite>} />
             <Route path="recorrido" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tu recorrido…" />}><MiRecorrido /></Suspense></SoloTramite>} />

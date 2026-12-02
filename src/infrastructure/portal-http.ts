@@ -1,5 +1,7 @@
 import { ErrorPortal, type CodigoErrorPortal, type EstadoPortal, type PortalRepositorio, type ResultadoSubida, type VistaPortalConEstado } from '@/application/portal-acceso';
 import type { VersionParticipantes } from '@/application/participantes';
+import { registrarArchivoRecibo } from '@/demo/archivos-demo';
+import { esRutaDemo } from '@/demo/modo';
 import type { ProgresoPreparacion } from '@/domain/checklist/preparacion';
 import type {
   AccionIdcCita,
@@ -21,8 +23,7 @@ export interface ResumenVisitaPortal {
 }
 
 const CSRF = { 'X-Requested-With': 'kairovolt' };
-const rutaPortal = () => import.meta.env.DEV && window.location.pathname.startsWith('/demo/portal')
-  ? '/api/demo/portal' : '/api/portal';
+const rutaPortal = () => (esRutaDemo() ? '/api/demo/portal' : '/api/portal');
 
 export const archivoPortalUrl = (recibo: string, descargar = false) =>
   rutaPortal() + '/archivos/' + encodeURIComponent(recibo) + (descargar ? '?descargar=1' : '');
@@ -158,6 +159,18 @@ export async function simularAccionCitaDemo(
   return data.cita as CitaPortal;
 }
 
+async function subirEnDemo(documentoId: string, archivo: File, onProgreso?: (p: number) => void): Promise<ResultadoSubida> {
+  const cuerpo = new FormData();
+  cuerpo.set('archivo', archivo);
+  const r = await fetch(`${rutaPortal()}/documentos/${encodeURIComponent(documentoId)}`, { method: 'POST', headers: CSRF, body: cuerpo });
+  const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  if (r.status !== 201) throw errorDeRespuesta(r.status, data);
+  onProgreso?.(100);
+  const resultado = data as unknown as ResultadoSubida;
+  registrarArchivoRecibo(resultado.recepcion.recibo, archivo);
+  return resultado;
+}
+
 export const portalHttp: PortalRepositorio = {
   async estado() {
     const { status, data } = await llamar('GET', rutaPortal() + '/estado');
@@ -178,6 +191,8 @@ export const portalHttp: PortalRepositorio = {
   },
   /** XMLHttpRequest (y no fetch) para poder mostrar el progreso real de la subida. */
   subir(documentoId, archivo, onProgreso) {
+    // El backend demo vive en el navegador y solo atiende `fetch`.
+    if (esRutaDemo()) return subirEnDemo(documentoId, archivo, onProgreso);
     return new Promise<ResultadoSubida>((resolver, rechazar) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${rutaPortal()}/documentos/${encodeURIComponent(documentoId)}`);

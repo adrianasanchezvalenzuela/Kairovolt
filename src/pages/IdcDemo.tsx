@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight, Check, ClipboardCheck, ExternalLink, FileSearch, Mail, MessageSquareWarning, RotateCcw, Send, ShieldCheck, Upload } from 'lucide-react';
@@ -23,7 +24,7 @@ const FRASES = ['Falta firma o sello.', 'El archivo está borroso o cortado.', '
 
 export function IdcDemo() {
   const { folio = FOLIO_DEMO_PREPARACION } = useParams();
-  if (!import.meta.env.DEV) return <Navigate to="/" replace />;
+  if (!esRutaDemo()) return <Navigate to="/" replace />;
   if (!esFolioDocumentalDemo(folio)) return <Navigate to={'/idc/' + FOLIO_DEMO_PREPARACION} replace />;
   return <Panel key={folio} folio={folio} />;
 }

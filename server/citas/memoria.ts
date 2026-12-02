@@ -63,7 +63,16 @@ function fechasNoLaborablesDemo(hoy: string): string[] {
  * Proveedor de agenda en memoria para modo DEMO.
  * Incluye protección síncrona contra traslapes, doble reserva concurrente e idempotencia.
  */
-export function crearCitasMemoria(ahora: () => number = Date.now): ProveedorAgenda {
+export interface EstadoCitasMemoria {
+  config: ConfigAgendaIDC;
+  citas: CitaPortal[];
+  idempotencia: [string, string][];
+  checklists: [string, string[]][];
+}
+
+export type CitasMemoria = ProveedorAgenda & { exportar(): EstadoCitasMemoria; importar(e: EstadoCitasMemoria): void };
+
+export function crearCitasMemoria(ahora: () => number = Date.now): CitasMemoria {
   const hoyInicial = fechaHoyHermosillo(ahora());
   let config: ConfigAgendaIDC = {
     zonaHoraria: ZONA_HORARIA_IDC,
@@ -147,6 +156,16 @@ export function crearCitasMemoria(ahora: () => number = Date.now): ProveedorAgen
   }
 
   return {
+    exportar: () => ({ config, citas, idempotencia: [...porIdempotencia], checklists: [...checklists] }),
+    importar(e) {
+      config = e.config;
+      citas.splice(0, citas.length, ...e.citas);
+      porIdempotencia.clear();
+      for (const [k, v] of e.idempotencia) porIdempotencia.set(k, v);
+      checklists.clear();
+      for (const [k, v] of e.checklists) checklists.set(k, v);
+    },
+
     async obtenerConfig() {
       return { ...config, diasLaborables: [...config.diasLaborables], horariosInicio: [...config.horariosInicio], diasNoLaborables: [...config.diasNoLaborables], tiposHabilitados: [...config.tiposHabilitados] };
     },

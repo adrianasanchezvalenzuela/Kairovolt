@@ -1,3 +1,4 @@
+import { RUTA_PANEL_DEMO, RUTA_SELECTOR_DEMOS } from '@/demo/modo';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -10,8 +11,8 @@ import { Dialogo } from '@/components/ui/Dialogo';
 const ENLACES = [['inicio', 'Inicio'], ['nosotros', 'Nosotros'], ['como-funciona', 'Cómo funciona'], ['contacto', 'Contacto']] as const;
 /** Se prueba en este orden; basta con guardar la fotografía con cualquiera de estos nombres en public/brand/. */
 const FOTOS = ['/brand/idc-equipo.jpg', '/brand/idc-equipo.jpeg', '/brand/idc-equipo.png', '/brand/idc-equipo.webp'];
-/** Los escenarios de demostración viven bajo /demo/portal (modo demo del portal); solo existen en desarrollo. */
-const RUTA_DEMOS = '/demo/portal/demos';
+/** Los escenarios de demostración viven bajo /demo: cambian de modo con una carga completa de página. */
+const RUTA_DEMOS = RUTA_SELECTOR_DEMOS;
 
 /** Revela cada bloque al entrar en pantalla (discreto; respeta «reducir movimiento»). */
 function Revela({ children, className = '', retraso = 0 }: { children: ReactNode; className?: string; retraso?: number }) {
@@ -38,7 +39,6 @@ export function Landing() {
   const [menu, setMenu] = useState(false);
   const [privacidad, setPrivacidad] = useState(false);
   const [fotoIdx, setFotoIdx] = useState(0);
-  const hayDemos = import.meta.env.DEV;
   useEffect(() => { window.scrollTo({ top: 0 }); }, []);
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const ir = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); setMenu(false); irA(id); };
@@ -47,12 +47,12 @@ export function Landing() {
     <header className="kv-ld-nav">
       <div className="kv-ld-wrap kv-ld-nav__fila">
         <a href="#inicio" onClick={ir('inicio')} className="kv-ld-marca" aria-label="KairóVolt, ir al inicio"><MarcaPortal enlace={false} /></a>
-        <nav className="kv-ld-nav__enlaces" aria-label="Secciones">{ENLACES.map(([id, t]) => <a key={id} href={'#' + id} onClick={ir(id)}>{t}</a>)}{hayDemos && <a href={RUTA_DEMOS} className="kv-ld-nav__demos"><Play size={14} aria-hidden="true" /> Demostraciones</a>}</nav>
+        <nav className="kv-ld-nav__enlaces" aria-label="Secciones">{ENLACES.map(([id, t]) => <a key={id} href={'#' + id} onClick={ir(id)}>{t}</a>)}<a href={RUTA_DEMOS} className="kv-ld-nav__demos"><Play size={14} aria-hidden="true" /> Demostraciones</a></nav>
         <Link to="/portal/acceso" className="kv-ld-nav__portal">Portal del cliente</Link>
         <button type="button" className="kv-ld-nav__burger" aria-label={menu ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menu} aria-controls="kv-ld-menu" onClick={() => setMenu((m) => !m)}>{menu ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</button>
       </div>
       {menu && <nav id="kv-ld-menu" className="kv-ld-menu" aria-label="Menú móvil">{ENLACES.map(([id, t]) => <a key={id} href={'#' + id} onClick={ir(id)}>{t}</a>)}
-        {hayDemos && <a href={RUTA_DEMOS} className="kv-ld-nav__demos"><Play size={14} aria-hidden="true" /> Demostraciones</a>}
+        <a href={RUTA_DEMOS} className="kv-ld-nav__demos"><Play size={14} aria-hidden="true" /> Demostraciones</a>
         <Link to="/portal/acceso" className="kv-ld-nav__portal" onClick={() => setMenu(false)}>Portal del cliente</Link></nav>}
     </header>
 
@@ -88,7 +88,7 @@ export function Landing() {
     </section>
 
     {/* ── Experiencia interactiva (demostraciones) ── */}
-    {hayDemos && <section id="demos" className="kv-ld-demos" aria-label="Demostraciones interactivas">
+    <section id="demos" className="kv-ld-demos" aria-label="Demostraciones interactivas">
       <Revela className="kv-ld-wrap kv-ld-demos__grid">
         <div className="kv-ld-demos__texto">
           <span className="kv-ld-etiqueta"><Play size={14} aria-hidden="true" /> Experiencia interactiva</span>
@@ -102,7 +102,7 @@ export function Landing() {
           <ol>{['Consulta', 'Datos', 'Documentos', 'Entrega', 'Aprobación', 'Medidor', 'Conexión'].map((e, i) => <li key={e}><span>{String(i).padStart(2, '0')}</span>{e}</li>)}</ol>
         </div>
       </Revela>
-    </section>}
+    </section>
 
     {/* ── Acceso a KairóVolt ── */}
     <section id="acceso" className="kv-ld-sec kv-ld-acceso" aria-label="Acceso a KairóVolt">
@@ -114,6 +114,11 @@ export function Landing() {
             <p>Consulta el avance de tu interconexión. Accede a tus documentos, citas y avisos.</p><Link to="/portal/acceso" className="kvp-boton">Entrar a mi expediente <ArrowRight size={17} aria-hidden="true" /></Link></Revela>
           <Revela className="kv-ld-camino kv-ld-camino--nuevo" retraso={100}><span className="kv-ld-camino__ico"><Compass size={24} aria-hidden="true" /></span><h3>Quiero iniciar un proyecto</h3>
             <p>Cuéntanos qué necesitas y recibe orientación inicial de IDC.</p><Link to="/portal/consulta" className="kvp-boton">Consultar mi proyecto <ArrowRight size={17} aria-hidden="true" /></Link></Revela>
+        </div>
+        <div className="kv-ld-panel">
+          <div><strong>Equipo IDC</strong><span>Operación de proyectos, revisión documental, citas y seguimiento.</span></div>
+          <a href="/panel" className="kvp-boton kvp-boton--suave">Acceso al panel IDC <ArrowRight size={17} aria-hidden="true" /></a>
+          <a href={RUTA_PANEL_DEMO} className="kv-ld-panel__demo">Ver el panel en demostración</a>
         </div>
         <p className="kv-co-nota"><Users size={0} aria-hidden="true" />La consulta es una conversación inicial: no es un trámite ni genera un folio de proyecto.</p>
       </div>
@@ -169,10 +174,10 @@ export function Landing() {
         <div><MarcaPortal enlace={false} /><p className="kv-ld-pie__lugar"><MapPin size={15} aria-hidden="true" /> Hermosillo, Sonora, México</p>
           <p className="kv-ld-pie__nota">Para platicar con IDC, inicia una consulta desde esta plataforma.</p></div>
         <nav aria-label="Enlaces rápidos"><strong>Enlaces rápidos</strong>{ENLACES.map(([id, t]) => <a key={id} href={'#' + id} onClick={ir(id)}>{t}</a>)}<a href="#acceso" onClick={ir('acceso')}>Acceso a KairóVolt</a></nav>
-        <nav aria-label="Portal"><strong>Portal</strong><Link to="/portal/acceso">Portal del cliente</Link><Link to="/portal/consulta">Iniciar un proyecto</Link>
+        <nav aria-label="Portal"><strong>Portal</strong><a href="/panel">Acceso al panel IDC</a><Link to="/portal/acceso">Portal del cliente</Link><Link to="/portal/consulta">Iniciar un proyecto</Link>
           <button type="button" onClick={() => setPrivacidad(true)}>Aviso de privacidad de demostración</button></nav>
       </div>
-      <div className="kv-ld-wrap kv-ld-pie__base"><span>© KairóVolt · prototipo de demostración · datos ficticios</span>{hayDemos && <a href={RUTA_DEMOS} className="kv-ld-pie__demos">Demos</a>}</div>
+      <div className="kv-ld-wrap kv-ld-pie__base"><span>© KairóVolt · prototipo de demostración · datos ficticios</span><a href={RUTA_DEMOS} className="kv-ld-pie__demos">Demos</a></div>
     </footer>
 
     <Dialogo abierto={privacidad} titulo="Aviso de privacidad de demostración" onCerrar={() => setPrivacidad(false)}>

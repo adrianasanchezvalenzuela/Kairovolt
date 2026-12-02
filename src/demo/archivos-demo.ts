@@ -35,6 +35,10 @@ const subidos = new Map<string, string>();
 const llave = (folio: string, id: string, n: number) => `${folio}:${id}:${n}`;
 export function registrarArchivoSubido(folio: string, id: string, n: number, archivo: File) { subidos.set(llave(folio, id, n), URL.createObjectURL(archivo)); }
 
+const porRecibo = new Map<string, string>();
+export function registrarArchivoRecibo(recibo: string, archivo: File) { porRecibo.set(recibo, URL.createObjectURL(archivo)); }
+export const urlDeRecibo = (recibo: string) => porRecibo.get(recibo);
+
 /** Archivo asociado a una versión. Siempre devuelve uno: lo subido en la sesión o, si no, el de demostración. */
 export function archivoDeVersion(folio: string, id: string, v: VersionDemo): ArchivoDemo {
   const propio = subidos.get(llave(folio, id, v.n));

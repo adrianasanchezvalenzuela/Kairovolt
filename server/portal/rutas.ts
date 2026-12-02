@@ -31,6 +31,12 @@ export const CABECERA_CSRF_PORTAL = 'x-requested-with';
 export const VALOR_CSRF_PORTAL = 'kairovolt';
 const FOLIO = /^KV-(\d{4}|MOCK)-\d{3,}$/;
 
+export interface TransporteSesion {
+  leer(): string | undefined;
+  guardar(valor: string): void;
+  borrar(): void;
+}
+
 export interface OpcionesPortal {
   abrirArchivo?: (folio: string, recibo: string) => Promise<string | null>;
   simulacion?: (folio: string, recibo: string, estado: 'rechazado' | 'prevalidado', motivo: string) => Promise<boolean>;
@@ -40,6 +46,8 @@ export interface OpcionesPortal {
   cartaDemo?: boolean;
   cartas?: CartasSupabase;
   cookie?: { nombre: string; ruta: string };
+  /** Sustituye a la cookie cuando el backend demo corre dentro del navegador. */
+  transporteSesion?: TransporteSesion;
   participantes?: ParticipantesPortal;
   accesos: AccesosPortal;
   recepciones: RecepcionesPortal;
@@ -108,12 +116,15 @@ export function crearRutasPortal(o: OpcionesPortal): Hono<Env> {
     const acceso = await o.accesos.verificar(folio, codigo).catch(() => null);
     if (!acceso) return invalido();
     intentosFolio.exito(`f:${folio}`);
-    setCookie(c, cookie.nombre, sesiones.crear({ acceso: acceso.id, folio: acceso.folio }), { httpOnly: true, secure: o.secureCookies === true, sameSite: 'Strict', path: cookie.ruta, maxAge: DURACION_PORTAL_S });
+    const valor = sesiones.crear({ acceso: acceso.id, folio: acceso.folio });
+    if (o.transporteSesion) o.transporteSesion.guardar(valor);
+    else setCookie(c, cookie.nombre, valor, { httpOnly: true, secure: o.secureCookies === true, sameSite: 'Strict', path: cookie.ruta, maxAge: DURACION_PORTAL_S });
     return c.json({ ok: true, folio: acceso.folio });
   });
 
   app.delete('/sesion', (c) => {
-    deleteCookie(c, cookie.nombre, { secure: o.secureCookies === true, sameSite: 'Strict', path: cookie.ruta });
+    if (o.transporteSesion) o.transporteSesion.borrar();
+    else deleteCookie(c, cookie.nombre, { secure: o.secureCookies === true, sameSite: 'Strict', path: cookie.ruta });
     return c.json({ ok: true });
   });
 
@@ -122,7 +133,7 @@ export function crearRutasPortal(o: OpcionesPortal): Hono<Env> {
     const ruta = new URL(c.req.url).pathname;
     if (ruta.endsWith('/estado') || ruta.endsWith('/acceso') || ruta.endsWith('/sesion')) return next();
     if (!sesiones) return c.json({ error: 'portal_no_disponible' }, 503);
-    const datos = sesiones.leer(getCookie(c, cookie.nombre));
+    const datos = sesiones.leer(o.transporteSesion ? o.transporteSesion.leer() : getCookie(c, cookie.nombre));
     if (!datos) return c.json({ error: 'sin_sesion' }, 401);
     const acceso = await o.accesos.obtener(datos.acceso).catch(() => null);
     if (!acceso || acceso.folio !== datos.folio) return c.json({ error: 'sin_sesion' }, 401); // revocado, vencido o alterado

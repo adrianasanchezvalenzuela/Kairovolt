@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useEffect } from 'react';
 import { Bell, CalendarDays, ClipboardList, FolderOpen, Archive, FileSignature, Gauge, History, House, Info, LogOut, UserRound, Waypoints } from 'lucide-react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -60,7 +61,7 @@ export function PortalLayout() {
         <div className="kv-cliente-top__marca"><MarcaPortal /></div>
         <span className="kv-cliente-top__ruta">{titulo}</span>
         <div className="kv-cliente-top__acciones">
-          {v.demo && (import.meta.env.DEV && window.location.pathname.startsWith('/demo/portal')
+          {v.demo && (esRutaDemo()
             ? <NavegacionDemos folio={v.folio} />
             : <span className="kv-cliente-demo">DEMO</span>)}
           {!soloCaptura && <NavLink className="kv-cliente-iconbtn" to="/portal/avisos" aria-label={avisos ? 'Avisos, ' + avisos + ' pendientes' : 'Avisos'}><Bell size={19} aria-hidden="true" /></NavLink>}

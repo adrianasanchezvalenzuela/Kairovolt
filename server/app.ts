@@ -24,7 +24,7 @@ import { hayRequisitosPendientesDeIDC } from '../src/domain/checklist/catalogo';
 import { catalogoDeDemostracion, leerCatalogoSupabase, requisitosChecklist } from './catalogo';
 import { crearAccesosMemoria, crearParticipantesDemo, crearRecepcionesMemoria, almacenDescarte, fuenteDemo, fuenteDemosLocales, CODIGO_DEMO } from './portal/memoria';
 import { crearFuenteZoho, fuenteVacia } from './portal/fuente-zoho';
-import { crearRutasPortal } from './portal/rutas';
+import { crearRutasPortal, type TransporteSesion } from './portal/rutas';
 import { demosPortal } from '../src/data/demos-portal';
 import { crearParticipantesSupabase } from './portal/participantes';
 import { crearPreparacionDemo, crearPreparacionSupabase } from './portal/preparacion';
@@ -79,7 +79,25 @@ const str = (v: unknown, max = 2000): string | null => (typeof v === 'string' &&
 const en = <T extends string>(lista: readonly T[], v: unknown): T | undefined => lista.find((x) => x === v);
 const publico = (a: Actor) => ({ correo: a.correo, nombre: a.nombre, rol: a.rol, via: a.via });
 
-export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora: () => number = Date.now, demoLocal = false) {
+/** Almacenes en memoria de los siete escenarios. Quien los crea puede persistirlos y compartirlos con el panel IDC demo. */
+export function crearAlmacenesDemo(ahora: () => number = Date.now) {
+  return {
+    citas: crearCitasMemoria(ahora),
+    recepciones: crearRecepcionesMemoria(ahora, true),
+    participantes: crearParticipantesDemo(true),
+    preparacion: crearPreparacionDemo(true),
+  };
+}
+
+export interface DemoEnNavegador {
+  almacenes: ReturnType<typeof crearAlmacenesDemo>;
+  transporteSesion: TransporteSesion;
+  /** Fijo para que la sesión demo sobreviva a recargar la página. No protege nada real. */
+  secreto: string;
+}
+
+export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora: () => number = Date.now, demoLocal: boolean | DemoEnNavegador = false) {
+  const navegador = typeof demoLocal === 'object' ? demoLocal : null;
   const app = new Hono<Env>();
   app.use('*', secureHeaders({
     contentSecurityPolicy: {
@@ -121,7 +139,7 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
       return proyecto && componerExpediente(supabasePortal.sb, proyecto, false);
     },
   };
-  const citasPortal = supabasePortal ? crearCitasSupabase(supabasePortal.sb, ahora) : crearCitasMemoria(ahora);
+  const citasPortal = supabasePortal ? crearCitasSupabase(supabasePortal.sb, ahora) : navegador?.almacenes.citas ?? crearCitasMemoria(ahora);
   const portal = crearRutasPortal({
     ...(supabasePortal && { abrirArchivo: async (folio: string, recibo: string) => {
       const rows = await supabasePortal.sb.rest<{ ruta_almacen: string }[]>('GET', '/portal_recepciones?select=ruta_almacen&folio=eq.' +
@@ -151,22 +169,23 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
     ahora,
   });
   app.route('/api/portal', portal);
-  const citasDemoLocal = demoLocal ? crearCitasMemoria(ahora) : null;
-  if (demoLocal && citasDemoLocal) {
-    const recepcionesDemo = crearRecepcionesMemoria(ahora, true);
+  if (demoLocal) {
+    const almacenes = navegador?.almacenes ?? crearAlmacenesDemo(ahora);
+    const recepcionesDemo = almacenes.recepciones;
     app.route('/api/demo/portal', crearRutasPortal({
       simulacion: recepcionesDemo.simular,
       simularCita: true,
-      citas: citasDemoLocal,
-      preparacion: crearPreparacionDemo(true),
+      citas: almacenes.citas,
+      transporteSesion: navegador?.transporteSesion,
+      preparacion: almacenes.preparacion,
       cartaDemo: true,
       accesos: crearAccesosMemoria(ahora, true, true),
       recepciones: recepcionesDemo,
-      participantes: crearParticipantesDemo(true),
+      participantes: almacenes.participantes,
       almacen: almacenDescarte,
       fuente: fuenteDemosLocales,
       catalogo: async (folio) => requisitosChecklist(catalogoDeDemostracion(demosPortal.slice(1).some((d) => d.folio === folio))),
-      secreto: derivarSecretoPortal(crypto.randomUUID()),
+      secreto: derivarSecretoPortal(navegador?.secreto ?? crypto.randomUUID()),
       cookie: { nombre: 'kv_portal_demo', ruta: '/api/demo/portal' },
       persistencia: { accesos: 'memoria', archivos: 'no_se_guardan' },
       codigoDemo: CODIGO_DEMO,

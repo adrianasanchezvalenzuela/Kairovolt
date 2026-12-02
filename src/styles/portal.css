@@ -1012,6 +1012,8 @@ a.kv-cliente-marca--enlace { text-decoration: none; color: inherit; border-radiu
 .kv-ld-demos__arte li span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--pc-ambar); color: var(--pc-navy); font: 700 12px var(--kv-mono); z-index: 1; }
 .kv-ld-acceso__cab { display: grid; gap: 8px; margin-bottom: 26px; } .kv-ld-acceso__cab h2 { font-size: clamp(28px, 3.6vw, 44px); max-width: 22ch; }
 .kv-ld-acceso__cab p { color: var(--pc-tinta-suave); font-size: 17px; max-width: 56ch; }
+.kv-ld-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 14px; padding: 18px clamp(20px, 2.6vw, 30px); border: 1px solid var(--kv-hielo); border-radius: 20px; background: #fff; }
+.kv-ld-panel > div { display: grid; gap: 2px; margin-right: auto; } .kv-ld-panel span { color: var(--pc-tinta-suave); font-size: 14px; } .kv-ld-panel__demo { font-size: 14px; font-weight: 600; color: var(--pc-teal); }
 .kv-ld-caminos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
 .kv-ld-camino { display: grid; gap: 8px; align-content: start; justify-items: start; padding: clamp(20px, 2.6vw, 30px); border-radius: 26px; }
 .kv-ld-camino h3 { font-size: clamp(20px, 2vw, 25px); letter-spacing: -.03em; margin-top: 8px; } .kv-ld-camino p { opacity: .85; margin-bottom: 8px; max-width: 40ch; }

@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, Compass, Users, type LucideIcon } from 'lucide-react';
@@ -20,7 +21,7 @@ export function PortalDemos() {
   const navegar = useNavigate();
   const [ocupado, setOcupado] = useState('');
   const [error, setError] = useState('');
-  if (!import.meta.env.DEV || !window.location.pathname.startsWith('/demo/portal/')) return <Navigate to="/" replace />;
+  if (!esRutaDemo()) return <Navigate to="/" replace />;
 
   const tarjetas: Tarjeta[] = [
     { clave: 'consulta', numero: '00', Icono: Compass, titulo: 'Consulta de un nuevo proyecto', descripcion: 'Antes de comenzar: consulta inicial, envío, seguimiento y asesoría.', fondo: '#FCFBF8', texto: '#102B40', oscuro: false },

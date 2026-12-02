@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LoadingState } from '@/components/ui/Estados';
 import {
@@ -31,10 +32,16 @@ const Contexto = createContext<Valor | null>(null);
 
 interface Estado { integracion: EstadoIntegracion; sesion: EstadoSesion }
 
+const ESTADO_DEMO: Estado = {
+  integracion: { zoho: 'no_configurado', detalle: 'Modo demostración: sin conexión con Zoho, Supabase ni correo.' },
+  sesion: { loginHabilitado: false, metodos: { token: false, correo: false }, autenticado: true, usuario: { correo: null, nombre: 'Equipo IDC (demo)', rol: 'admin', via: 'token' } },
+};
+
 export function FuenteDatosProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado | null>(null);
 
   const refrescar = useCallback(async () => {
+    if (esRutaDemo()) { setEstado(ESTADO_DEMO); return; }
     const [integracion, sesion] = await Promise.all([integracionRepositorio.consultarEstado(), sesionRepositorio.consultar()]);
     setEstado({ integracion, sesion });
   }, []);
@@ -44,7 +51,7 @@ export function FuenteDatosProvider({ children }: { children: ReactNode }) {
     if (!estado) return null;
     const { fuente, motivoMock } = elegirFuente(estado.integracion.zoho, estado.sesion);
     // Modo demo aislado: fuente MOCK sin sesión real → catálogo local (el panel muestra el rótulo «Datos MOCK»).
-    catalogoRepositorio.usarLocal(fuente !== 'zoho' && !estado.sesion.autenticado);
+    catalogoRepositorio.usarLocal(esRutaDemo() || (fuente !== 'zoho' && !estado.sesion.autenticado));
     return {
       ...estado,
       fuente,

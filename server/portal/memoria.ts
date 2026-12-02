@@ -55,9 +55,9 @@ export function crearAccesosMemoria(ahora: () => number = Date.now, sembrarDemo 
   const filas = new Map<string, Fila>();
   const vigente = (f: Fila) => !f.revocado && Date.parse(f.expiraEn) > ahora();
   const publico = ({ huella: _h, revocado: _r, ...a }: Fila): AccesoPortal => a;
-  const alta = (folio: string, codigo: string, permisos: AccesoPortal['permisos'], dias: number): Fila => {
+  const alta = (folio: string, codigo: string, permisos: AccesoPortal['permisos'], dias: number, id: string = randomUUID()): Fila => {
     const fila: Fila = {
-      id: randomUUID(), folio, permisos,
+      id, folio, permisos,
       expiraEn: new Date(ahora() + dias * 86_400_000).toISOString(),
       creadoEn: new Date(ahora()).toISOString(), ultimoUso: null,
       huella: huellaCodigo(codigo), revocado: false,
@@ -65,10 +65,10 @@ export function crearAccesosMemoria(ahora: () => number = Date.now, sembrarDemo 
     filas.set(fila.id, fila);
     return fila;
   };
-  if (sembrarDemo) alta(FOLIO_DEMO, CODIGO_DEMO, { ...PERMISOS_PORTAL_POR_DEFECTO, editar_participantes: true }, 3650);
+  if (sembrarDemo) alta(FOLIO_DEMO, CODIGO_DEMO, { ...PERMISOS_PORTAL_POR_DEFECTO, editar_participantes: true }, 3650, 'demo-' + FOLIO_DEMO);
   if (sembrarDemo && incluirEnviado) {
     for (const caso of demosPortal.slice(1)) {
-      alta(caso.folio, caso.codigo, { ...PERMISOS_PORTAL_POR_DEFECTO, editar_participantes: true }, 3650);
+      alta(caso.folio, caso.codigo, { ...PERMISOS_PORTAL_POR_DEFECTO, editar_participantes: true }, 3650, 'demo-' + caso.folio);
     }
   }
 
@@ -99,11 +99,15 @@ export function crearAccesosMemoria(ahora: () => number = Date.now, sembrarDemo 
   };
 }
 
-export function crearParticipantesDemo(incluirEnviado = false): ParticipantesPortal {
+export type ParticipantesDemo = ParticipantesPortal & { exportar(): [string, VersionParticipantes][]; importar(e: [string, VersionParticipantes][]): void };
+
+export function crearParticipantesDemo(incluirEnviado = false): ParticipantesDemo {
   const versiones = new Map<string, VersionParticipantes>();
   if (incluirEnviado) versiones.set(enviado.folio, participantesCasoEnviado);
   if (incluirEnviado) for (const caso of [listo, ...demosPortal.slice(3)]) versiones.set(caso.folio, participantesCasoListo);
   return {
+    exportar: () => [...versiones],
+    importar(e) { versiones.clear(); for (const [k, v] of e) versiones.set(k, v); },
     async consultar(acceso) { return versiones.get(acceso.folio) ?? null; },
     async guardar(acceso, entrada) {
       const version = versiones.get(acceso.folio)?.version ?? 0;
@@ -171,6 +175,15 @@ export function crearRecepcionesMemoria(ahora: () => number = Date.now, incluirE
     });
   }
   return {
+    exportar: () => lista,
+    importar(e: (Recepcion & { folio: string })[]) { lista.splice(0, lista.length, ...e); },
+    /** Decisión de IDC sobre una versión vigente de cualquier folio de la demostración. */
+    async revisar(folio: string, recibo: string, estado: 'rechazado' | 'prevalidado', motivo: string) {
+      const r = lista.find((item) => item.folio === folio && item.recibo === recibo && !item.sustituida);
+      if (!r || !['en_revision', 'recibido'].includes(r.estado)) return false;
+      Object.assign(r, { estado, motivo: motivo || null, revisadoEn: new Date(ahora()).toISOString(), revisorPublico: 'Equipo IDC · demo' });
+      return true;
+    },
     async listar(folio: string) {
       return lista
         .filter((r) => r.folio === folio)

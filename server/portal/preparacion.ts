@@ -43,7 +43,9 @@ export function crearPreparacionSupabase(sb: ClienteSupabase): PreparacionPortal
   };
 }
 
-export function crearPreparacionDemo(incluirDemos = false): PreparacionPortal {
+export type PreparacionDemo = PreparacionPortal & { exportar(): [string, [string, ProgresoPreparacion][]][]; importar(e: [string, [string, ProgresoPreparacion][]][]): void };
+
+export function crearPreparacionDemo(incluirDemos = false): PreparacionDemo {
   const folios = new Map<string, Map<string, ProgresoPreparacion>>();
   if (incluirDemos) {
     // En Demo 2 (KV-2026-005), Certificados UL inicia marcado como preparado por el cliente para demostrar todos los estados.
@@ -52,6 +54,8 @@ export function crearPreparacionDemo(incluirDemos = false): PreparacionPortal {
     folios.set(demosPortal[1].folio, demo2);
   }
   return {
+    exportar: () => [...folios].map(([k, v]): [string, [string, ProgresoPreparacion][]] => [k, [...v]]),
+    importar(e) { folios.clear(); for (const [k, v] of e) folios.set(k, new Map(v)); },
     async listar(a) { return [...(folios.get(a.folio)?.values() ?? [])]; },
     async guardar(a, p) {
       const lista = folios.get(a.folio) ?? new Map<string, ProgresoPreparacion>();

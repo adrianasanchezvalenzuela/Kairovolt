@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Download, FileText } from 'lucide-react';
 import type { VersionParticipantes } from '@/application/participantes';
 import { AlertPanel } from '@/components/ui/AlertPanel';
+import { EnlaceArchivo } from '@/components/ui/ArchivoLocal';
 import { datosPortal, descargarCartaDemo, historialCartasPortal } from '@/infrastructure/portal-http';
 
 export function CartaDemoPortal() {
@@ -46,7 +47,7 @@ export function CartaDemoPortal() {
     </> : <p>Primero confirma el titular y el representante o apoderado.</p>}
     <p><Link to="/portal/mis-datos">Revisar Mis datos</Link></p>
     {historial.length > 0 && <details><summary>Versiones de demostración</summary><ul>
-      {historial.map((r) => <li key={r.href}><a href={r.href} target="_blank" rel="noreferrer">{r.generado_en.slice(0, 10)} · {r.plantilla}</a></li>)}
+      {historial.map((r) => <li key={r.href}><EnlaceArchivo href={r.href} target="_blank" rel="noreferrer">{r.generado_en.slice(0, 10)} · {r.plantilla}</EnlaceArchivo></li>)}
     </ul></details>}
     {error && <AlertPanel tono="error">{error}</AlertPanel>}
   </section>;

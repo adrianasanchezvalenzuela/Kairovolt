@@ -1,3 +1,4 @@
+import { RUTA_SELECTOR_DEMOS } from '@/demo/modo';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { ErrorPortal, type EstadoPortal } from '@/application/portal-acceso';
@@ -88,7 +89,7 @@ export function PortalAcceso() {
             </form>
             {estado && !estado.disponible && <div style={{ marginTop: 14 }}><AlertPanel tono="alerta">El portal no está disponible por ahora. Contacta a IDC.</AlertPanel></div>}
             <p className="kvp-acceso__ayuda">¿No tienes código? Solicítalo a tu contacto en IDC.</p>
-            {import.meta.env.DEV && <p className="kvp-acceso__ayuda"><a href="/demo/portal/demos">Explorar demostraciones</a></p>}
+            <p className="kvp-acceso__ayuda"><a href={RUTA_SELECTOR_DEMOS}>Explorar demostraciones</a></p>
           </div>
         </section>
       </main>

@@ -1,3 +1,5 @@
+import { demoHabilitada } from '@/demo/modo';
+import { EnlaceArchivo } from '@/components/ui/ArchivoLocal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -284,7 +286,7 @@ function PortalVisitaBase() {
 
   useEffect(() => {
     if (!resumen) return;
-    if (paso === 2 || modoReprogramar || (import.meta.env.DEV && v.demo && resumen.citaActiva)) {
+    if (paso === 2 || modoReprogramar || (demoHabilitada() && v.demo && resumen.citaActiva)) {
       void cargarMes(mes, tipoVisita);
     }
   }, [resumen?.config.disponibilidadPublicada, paso, modoReprogramar, mes, tipoVisita, cargarMes, v.demo, resumen?.citaActiva?.id]);
@@ -651,9 +653,9 @@ function PortalVisitaBase() {
 
               <div className="kv-visita-acciones">
                 {(citaActiva.estado === 'confirmada' || citaActiva.estado === 'reprogramada') && (
-                  <a href={icsCitaPortalUrl(citaActiva.id)} download className="kvp-boton">
+                  <EnlaceArchivo href={icsCitaPortalUrl(citaActiva.id)} download="cita-idc.ics" className="kvp-boton">
                     <Download size={16} aria-hidden="true" /> Descargar evento (.ics)
-                  </a>
+                  </EnlaceArchivo>
                 )}
                 {ESTADOS_CITA_ACTIVOS.includes(citaActiva.estado) && (
                   <>
@@ -778,7 +780,7 @@ function PortalVisitaBase() {
           {renderChecklistSeccion(true)}
 
           {/* Simulador de respuesta de IDC (exclusivo para entorno local de demos) */}
-          {import.meta.env.DEV && v.demo && config.simulada && (
+          {demoHabilitada() && v.demo && config.simulada && (
             <details className="kv-cliente-superficie kv-visita-simulador">
               <summary>Simular respuesta de IDC en esta demo</summary>
               <p className="kv-suave">

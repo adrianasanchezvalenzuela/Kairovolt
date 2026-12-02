@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -326,7 +327,7 @@ function PortalDocumentosBase() {
           <h2>Documentos de tu expediente</h2>
           <span>{visiblesPrincipales.length} de {principalesIds.length} requisitos aplicables</span>
         </div>
-        {import.meta.env.DEV && v.demo && v.folio === demosPortal[1].folio && (
+        {esRutaDemo() && v.demo && v.folio === demosPortal[1].folio && (
           <div style={{ marginTop: 8 }}>
             <EnlacePortal to="/portal/revision-demo" secundario>Simular revisión de IDC (demo)</EnlacePortal>
           </div>

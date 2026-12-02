@@ -31,7 +31,7 @@ export function Acceso() {
   const [correoRecuperacion, setCorreoRecuperacion] = useState('');
   const [recuperacion, setRecuperacion] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
-  if (sesion.autenticado) return <Navigate to="/" replace />;
+  if (sesion.autenticado) return <Navigate to="/panel" replace />;
 
   const resolver = async (f: () => Promise<ResultadoInicioSesion>, limpiar: () => void) => {
     setEnviando(true);

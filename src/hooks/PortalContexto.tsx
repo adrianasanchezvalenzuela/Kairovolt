@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Outlet } from 'react-router-dom';
 import { ErrorPortal, type ResultadoSubida, type VistaPortalConEstado } from '@/application/portal-acceso';
 import { portalRepositorio } from '@/infrastructure';
+import { CLAVE_ESTADO_DEMO, esRutaDemo } from '@/demo/modo';
 import { aplicarExpedienteDemo, esFolioDocumentalDemo, leerExpedienteDemo, useVersionExpedienteDemo } from '@/demo/expediente-demo';
 import { aplicarTramiteDemo, esFolioTramite, leerTramite, useVersionTramiteDemo } from '@/demo/tramite-demo';
 
@@ -43,6 +44,13 @@ export function PortalProveedor({ children }: { children?: ReactNode }) {
     }
   }, []);
   useEffect(() => { void cargar(); }, [cargar]);
+  // Demostración: lo que IDC cambie en otra pestaña se refleja sin recargar.
+  useEffect(() => {
+    if (!esRutaDemo()) return;
+    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_ESTADO_DEMO) void cargar(); };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, [cargar]);
 
   const valor = useMemo<ValorPortal>(() => ({
     fase,

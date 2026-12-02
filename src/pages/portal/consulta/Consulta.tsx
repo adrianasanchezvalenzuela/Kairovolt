@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -21,7 +22,7 @@ const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-MX', { day: 'nume
 // ───────────────────────── Marco público ─────────────────────────
 export function ConsultaLayout() {
   const { pathname } = useLocation();
-  const demo = import.meta.env.DEV && window.location.pathname.startsWith('/demo/portal') && pathname.includes('/portal/consulta');
+  const demo = esRutaDemo() && pathname.includes('/portal/consulta');
   return <div className="kvp kv-co">
     <header className="kv-co__barra"><MarcaPortal />
       {demo ? <NavegacionDemos /> : <a href="/" className="kv-co-inicio" onClick={(e) => { if (!confirmarSalida()) e.preventDefault(); }}>Volver al inicio</a>}</header>
@@ -32,7 +33,7 @@ export function ConsultaLayout() {
 
 // ───────────────────────── Entrada pública ─────────────────────────
 export function PortalEntrada() {
-  const demo = import.meta.env.DEV && window.location.pathname.startsWith('/demo/portal');
+  const demo = esRutaDemo();
   return <>
     <section className="kv-co-hero">
       <div className="kv-co-hero__texto">
@@ -114,7 +115,7 @@ const ejemploConsulta = (): BorradorConsulta => ({
   ...borradorVacio(), motivo: 'interconectar', tipoInmueble: 'industrial', ubicacion: 'Hermosillo, Sonora', potencia: '40', nivelTension: 'media', etapa: 'propuesta',
   descripcion: `Interconexión fotovoltaica de 40 kW en media tensión para ${EMPRESA_DEMO}.`, nombre: TITULAR_DEMO.nombre, correo: TITULAR_DEMO.correo, telefono: TELEFONO_DEMO,
 });
-const enModoDemo = () => import.meta.env.DEV && window.location.pathname.startsWith('/demo/portal');
+const enModoDemo = esRutaDemo;
 
 export function ConsultaAsistente() {
   const navegar = useNavigate();

@@ -1,3 +1,4 @@
+import { esRutaDemo } from '@/demo/modo';
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AlertPanel } from '@/components/ui/AlertPanel';
@@ -15,8 +16,7 @@ export function PortalRevisionDemo() {
   const [resultado, setResultado] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  if (!import.meta.env.DEV || !v.demo || v.folio !== demosPortal[1].folio ||
-      !window.location.pathname.startsWith('/demo/portal/')) return <Navigate to="/portal/inicio" replace />;
+  if (!esRutaDemo() || !v.demo || v.folio !== demosPortal[1].folio) return <Navigate to="/portal/inicio" replace />;
   const pendientes = v.recepciones.filter((r) => !r.sustituida && ['en_revision', 'recibido'].includes(r.estado));
   const r = pendientes.find((a) => a.recibo === seleccion);
 
