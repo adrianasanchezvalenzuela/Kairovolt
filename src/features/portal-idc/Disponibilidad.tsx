@@ -26,7 +26,7 @@ function Formulario({ config, agenda }: { config: ConfigAgendaIDC; agenda: Agend
   }
 
   return <section className="idc-ui__panel" onChange={() => setGuardado(false)}>
-    <SectionTitle icon={<Settings2 size={18} />} title="Disponibilidad" subtitle="Días, horarios y fechas bloqueadas que verá el cliente (demostración)." />
+    <SectionTitle icon={<Settings2 size={18} />} title="Disponibilidad" subtitle="Días, horarios y fechas bloqueadas que verá el cliente." />
     <div className="idc-ui__settings-grid">
       <div>
         <div className="idc-ui__setting-block"><h3>Días de atención</h3>{DIAS.map((nombre, i) => {

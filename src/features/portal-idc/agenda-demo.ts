@@ -30,7 +30,7 @@ export function useAgendaDemo() {
       setDatos(await r.json() as { citas: CitaPortal[]; config: ConfigAgendaIDC });
       setError('');
     } catch {
-      setError('No se pudo consultar la agenda de demostración.');
+      setError('No se pudo consultar la agenda.');
     }
   }, []);
   useEffect(() => {

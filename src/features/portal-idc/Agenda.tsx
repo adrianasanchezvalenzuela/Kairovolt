@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Check, ChevronLeft, ChevronRight, FileText, MessageCircle, RotateCcw, Send, X } from 'lucide-react';
-import { TITULAR_DEMO } from '@/data/personas-demo';
 import { FOLIOS_TRAMITE_DEMO } from '@/data/demos-portal';
 import {
   ESTADOS_CITA, ETIQUETA_ESTADO_CITA, fechaHoyHermosillo, formatearFechaLargaHermosillo, INFO_TIPO_VISITA, TIPOS_VISITA, transicionValidaIDC,
@@ -10,8 +9,16 @@ import {
 } from '@/domain/citas/cita';
 import { esFolioDocumentalDemo, leerExpedienteDemo, pendientesDemo } from '@/demo/expediente-demo';
 import { useTramiteDemo } from '@/demo/tramite-demo';
+import { esRutaDemo } from '@/demo/modo';
+import { useCartera } from '@/hooks/useExpediente';
 import { citaPendiente, type AgendaDemo } from './agenda-demo';
 import { Estado, SectionTitle, type Tono } from './comun';
+
+/** Nombre del cliente tomado del expediente con ese folio; nunca un nombre de ejemplo. */
+function useNombreCliente() {
+  const { items } = useCartera();
+  return (folio: string) => items?.find((i) => i.proyecto.folio === folio)?.proyecto.cliente ?? 'Cliente sin expediente';
+}
 
 type Vista = 'Mensual' | 'Semanal' | 'Diaria';
 interface Evento { id: string; fecha: string; hora: string; folio: string; motivo: string; cita: CitaPortal | null }
@@ -26,6 +33,7 @@ const nombreMes = (fecha: string) => new Intl.DateTimeFormat('es-MX', { month: '
 /** Instalaciones que CFE comunicó en los escenarios de trámite: informativas, IDC no las administra como cita. */
 function useEventosCfe(): Evento[] {
   const tramites = [useTramiteDemo(FOLIOS_TRAMITE_DEMO[0]!), useTramiteDemo(FOLIOS_TRAMITE_DEMO[1]!), useTramiteDemo(FOLIOS_TRAMITE_DEMO[2]!)];
+  if (!esRutaDemo()) return [];
   return tramites.flatMap((t, i) => {
     const p = t.instalacion.programada;
     return p && t.instalacion.estado !== 'instalada'
@@ -42,6 +50,7 @@ export function Agenda({ agenda }: { agenda: AgendaDemo }) {
   const [estado, setEstado] = useState('');
   const [abierta, setAbierta] = useState<string | null>(null);
   const cfe = useEventosCfe();
+  const nombre = useNombreCliente();
   const citas = agenda.datos?.citas ?? [];
   const eventos: Evento[] = [
     ...citas.filter((c) => (!tipo || c.tipoVisita === tipo) && (!estado || c.estado === estado))
@@ -80,9 +89,9 @@ export function Agenda({ agenda }: { agenda: AgendaDemo }) {
       </div>
       <aside className="idc-ui__day">
         <div className="idc-ui__section-head"><div><span className="idc-ui__eyebrow">Agenda diaria</span><h2 style={{ textTransform: 'none' }}>{mayuscula(formatearFechaLargaHermosillo(dia))}</h2></div><span className="idc-ui__count" style={{ whiteSpace: 'nowrap' }}>{delDia.length} eventos</span></div>
-        {delDia.length === 0 ? <div className="idc-ui__empty-state">Sin citas este día. Las solicitudes llegan cuando el cliente agenda desde el <Link to="/portal/demos?abrir=KV-2026-006">Demo 3</Link>.</div>
+        {delDia.length === 0 ? <div className="idc-ui__empty-state">Sin citas este día.{esRutaDemo() && <> Las solicitudes llegan cuando el cliente agenda desde el <Link to="/portal/demos?abrir=KV-2026-006">Demo 3</Link>.</>}</div>
           : <div className="idc-ui__appointments">{delDia.map((e) => <button type="button" key={e.id} className={'idc-ui__appointment' + (e.cita ? '' : ' is-info')} disabled={!e.cita} onClick={() => setAbierta(e.id)}>
-            <time>{e.hora}</time><div><strong>{TITULAR_DEMO.nombre}</strong><span className="idc-ui__mono">{e.folio}</span><small>{e.motivo}</small></div>{e.cita && <EstadoDeCita estado={e.cita.estado} />}
+            <time>{e.hora}</time><div><strong>{nombre(e.folio)}</strong><span className="idc-ui__mono">{e.folio}</span><small>{e.motivo}</small></div>{e.cita && <EstadoDeCita estado={e.cita.estado} />}
           </button>)}</div>}
       </aside>
     </section>
@@ -94,11 +103,12 @@ export function Solicitudes({ agenda }: { agenda: AgendaDemo }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const pendientes = (agenda.datos?.citas ?? []).filter(citaPendiente);
   const seleccion = agenda.datos?.citas.find((c) => c.id === abierta);
+  const nombre = useNombreCliente();
   return <section className="idc-ui__panel">
     <SectionTitle icon={<Bell size={18} />} title="Solicitudes de clientes" subtitle="Citas que requieren confirmación o una nueva fecha." />
     {pendientes.length === 0 ? <div className="idc-ui__empty-state">No hay solicitudes pendientes.</div> : <div className="idc-ui__table-wrap"><table>
       <thead><tr><th>Cliente</th><th>Folio</th><th>Motivo</th><th>Fecha solicitada</th><th>Estado</th><th /></tr></thead>
-      <tbody>{pendientes.map((c) => <tr key={c.id}><td><strong>{TITULAR_DEMO.nombre}</strong></td><td className="idc-ui__mono">{c.folio}</td><td>{INFO_TIPO_VISITA[c.tipoVisita].titulo}</td><td>{c.propuestaFecha ?? c.fecha} · {c.propuestaHoraInicio ?? c.horaInicio}</td><td><EstadoDeCita estado={c.estado} /></td><td><button type="button" className="idc-ui__button idc-ui__button--light" onClick={() => setAbierta(c.id)}>Abrir detalle</button></td></tr>)}</tbody>
+      <tbody>{pendientes.map((c) => <tr key={c.id}><td><strong>{nombre(c.folio)}</strong></td><td className="idc-ui__mono">{c.folio}</td><td>{INFO_TIPO_VISITA[c.tipoVisita].titulo}</td><td>{c.propuestaFecha ?? c.fecha} · {c.propuestaHoraInicio ?? c.horaInicio}</td><td><EstadoDeCita estado={c.estado} /></td><td><button type="button" className="idc-ui__button idc-ui__button--light" onClick={() => setAbierta(c.id)}>Abrir detalle</button></td></tr>)}</tbody>
     </table></div>}
     {seleccion && <Detalle key={seleccion.id} cita={seleccion} agenda={agenda} cerrar={() => setAbierta(null)} />}
   </section>;
@@ -116,10 +126,12 @@ function Detalle({ cita, agenda, cerrar }: { cita: CitaPortal; agenda: AgendaDem
   const [motivo, setMotivo] = useState('');
   const [nota, setNota] = useState(() => localStorage.getItem(CLAVE_NOTAS + cita.id) ?? '');
   const [guardada, setGuardada] = useState(false);
-  const pendientes = esFolioDocumentalDemo(cita.folio) ? pendientesDemo(leerExpedienteDemo(cita.folio)) : null;
+  const demo = esRutaDemo();
+  const nombre = useNombreCliente();
+  const pendientes = demo && esFolioDocumentalDemo(cita.folio) ? pendientesDemo(leerExpedienteDemo(cita.folio)) : null;
 
   return <div className="idc-ui__drawer-backdrop" onClick={cerrar}><aside className="idc-ui__drawer" role="dialog" aria-label="Detalle de cita" onClick={(e) => e.stopPropagation()}>
-    <header><div><span className="idc-ui__eyebrow">Detalle de cita · {cita.referencia}</span><h2>{TITULAR_DEMO.nombre}</h2><span className="idc-ui__mono">{cita.folio}</span></div><button type="button" className="idc-ui__icon" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button></header>
+    <header><div><span className="idc-ui__eyebrow">Detalle de cita · {cita.referencia}</span><h2>{nombre(cita.folio)}</h2><span className="idc-ui__mono">{cita.folio}</span></div><button type="button" className="idc-ui__icon" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button></header>
     <EstadoDeCita estado={cita.estado} />
     <dl className="idc-ui__details">
       <dt>Motivo</dt><dd>{INFO_TIPO_VISITA[cita.tipoVisita].titulo}</dd>
@@ -131,9 +143,9 @@ function Detalle({ cita, agenda, cerrar }: { cita: CitaPortal; agenda: AgendaDem
     {pendientes && <section className="idc-ui__drawer-section"><h3><FileText size={16} /> Preparación documental</h3>
       {pendientes.length === 0 ? <p>Los 11 documentos tienen revisión digital favorable.</p> : <ul>{pendientes.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>}
       <p className="idc-ui__hint">La prevalidación digital no implica recepción física ni aprobación de CFE.</p></section>}
-    <section className="idc-ui__drawer-section"><h3><MessageCircle size={16} /> Notas internas <span>Privadas para IDC</span></h3>
+    {demo && <section className="idc-ui__drawer-section"><h3><MessageCircle size={16} /> Notas internas <span>Privadas para IDC</span></h3>
       <textarea value={nota} onChange={(e) => { setNota(e.target.value); setGuardada(false); }} placeholder="Escribe una nota interna..." />
-      <button type="button" className="idc-ui__button idc-ui__button--light" onClick={() => { localStorage.setItem(CLAVE_NOTAS + cita.id, nota); setGuardada(true); }}>{guardada ? 'Nota guardada' : 'Guardar nota'}</button></section>
+      <button type="button" className="idc-ui__button idc-ui__button--light" onClick={() => { localStorage.setItem(CLAVE_NOTAS + cita.id, nota); setGuardada(true); }}>{guardada ? 'Nota guardada' : 'Guardar nota'}</button></section>}
     <section className="idc-ui__drawer-section">
       <div className="idc-ui__inline-fields">
         <label>Nueva fecha<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
