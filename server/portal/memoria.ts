@@ -177,13 +177,6 @@ export function crearRecepcionesMemoria(ahora: () => number = Date.now, incluirE
   return {
     exportar: () => lista,
     importar(e: (Recepcion & { folio: string })[]) { lista.splice(0, lista.length, ...e); },
-    /** Decisión de IDC sobre una versión vigente de cualquier folio de la demostración. */
-    async revisar(folio: string, recibo: string, estado: 'rechazado' | 'prevalidado', motivo: string) {
-      const r = lista.find((item) => item.folio === folio && item.recibo === recibo && !item.sustituida);
-      if (!r || !['en_revision', 'recibido'].includes(r.estado)) return false;
-      Object.assign(r, { estado, motivo: motivo || null, revisadoEn: new Date(ahora()).toISOString(), revisorPublico: 'Equipo IDC · demo' });
-      return true;
-    },
     async listar(folio: string) {
       return lista
         .filter((r) => r.folio === folio)

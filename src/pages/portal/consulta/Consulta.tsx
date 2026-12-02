@@ -314,5 +314,5 @@ export function ConsultaFin() {
     <IlusExito className="kv-co-hero__ilus" /></section>
     <div className="kv-co-acciones"><Link className="kvp-boton kvp-boton--grande" to="/portal/demos">Volver a explorar los escenarios <ArrowRight size={17} aria-hidden="true" /></Link>
       <a className="kvp-boton kvp-boton--suave" href="/">Regresar al inicio empresarial</a>
-      <Link className="kvp-boton kvp-boton--suave" to="/idc/KV-2026-005">Conocer la perspectiva de IDC</Link></div></div>;
+      <Link className="kvp-boton kvp-boton--suave" to="/portal-idc?tab=consultas">Conocer la perspectiva de IDC</Link></div></div>;
 }

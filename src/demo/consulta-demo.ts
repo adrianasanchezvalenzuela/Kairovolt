@@ -142,6 +142,10 @@ export const accionesConsulta = {
       cita: estado === 'asesoria_programada' && c.cita ? { ...c.cita, estado: 'confirmada' } : c.cita,
       historial: [...c.historial, ...(textos[estado] ? [msg('idc', textos[estado]!, estado === 'info_solicitada' ? 'correo' : 'portal')] : [])] }));
   },
+  /** Mensaje libre del equipo IDC: el cliente lo ve en su seguimiento. */
+  responderIdc(id: string, texto: string) {
+    mutar(id, (c) => ({ ...c, estado: c.estado === 'recibida' ? 'en_revision' : c.estado, responsable: c.responsable ?? { nombre: GESTOR.nombre, rol: GESTOR.rol }, historial: [...c.historial, msg('idc', texto)] }));
+  },
   reiniciar() { guardar({ v: 1, consultas: { 'PRE-2026-000': ejemplo() } }); },
 };
 

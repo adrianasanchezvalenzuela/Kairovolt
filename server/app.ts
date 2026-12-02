@@ -99,6 +99,12 @@ export interface DemoEnNavegador {
 export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora: () => number = Date.now, demoLocal: boolean | DemoEnNavegador = false) {
   const navegador = typeof demoLocal === 'object' ? demoLocal : null;
   const app = new Hono<Env>();
+  // Los PDF ficticios de la demostración se previsualizan en un marco de la propia aplicación (se registra antes: se aplica al final).
+  app.use('/demo/documentos/*', async (c, next) => {
+    await next();
+    c.header('X-Frame-Options', 'SAMEORIGIN');
+    c.header('Content-Security-Policy', "default-src 'self'; frame-ancestors 'self'");
+  });
   app.use('*', secureHeaders({
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
@@ -108,7 +114,7 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
       imgSrc: ["'self'", 'data:', 'blob:', ...(config.supabase ? [config.supabase.url] : [])],
-      frameSrc: ["'self'", ...(config.supabase ? [config.supabase.url] : [])],
+      frameSrc: ["'self'", 'blob:', ...(config.supabase ? [config.supabase.url] : [])],
       objectSrc: ["'none'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],

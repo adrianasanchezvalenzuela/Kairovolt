@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { EstadoPortalProyecto } from '@/features/portal-idc/EstadoPortalProyecto';
+import { esRutaDemo } from '@/demo/modo';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { documentosVencidos, hoyIso } from '@/application/analizar-proyecto';
 import { alertasDeProyecto } from '@/application/cartera';
@@ -132,6 +134,8 @@ export function ProyectoDetalle() {
               </>
             )}
 
+            <EstadoPortalProyecto folio={proyecto.folio} />
+
             <h2>Stage-Gate</h2>
             <StageGatePanel
               proyecto={proyecto} analisis={analisis}
@@ -147,7 +151,7 @@ export function ProyectoDetalle() {
               }}
             />
 
-            {puede(usuario?.rol, 'gestionar_portal') && (
+            {!esRutaDemo() && puede(usuario?.rol, 'gestionar_portal') && (
               <>
                 <h2>Portal del cliente</h2>
                 <AccesoPortalPanel folio={proyecto.folio} />

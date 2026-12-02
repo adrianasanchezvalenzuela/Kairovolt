@@ -1,6 +1,8 @@
 import type { Proyecto } from '@/domain/proyecto/proyecto';
 import { catalogoRequisitosBase } from './catalogo-requisitos.mock';
 import { kv2026004Demo } from './kv-2026-004.demo';
+import { demosPortal } from './demos-portal';
+import { TITULAR_DEMO } from './personas-demo';
 
 type EtapaDemo = 'G0' | 'G1' | 'G2' | 'G3';
 
@@ -109,6 +111,14 @@ function crearCasoDemo(caso: CasoDemo): Proyecto {
   };
 }
 
+const ESCENARIOS_PORTAL: readonly [string, string, EtapaDemo][] = [
+  [demosPortal[1].folio, 'Interconexión FV 40 kW · preparación y revisión documental', 'G1'],
+  [demosPortal[2].folio, 'Interconexión FV 40 kW · documentación preparada para entrega física', 'G2'],
+  [demosPortal[3].folio, 'Interconexión FV 40 kW · solicitud aprobada por CFE', 'G3'],
+  [demosPortal[4].folio, 'Interconexión FV 40 kW · instalación del medidor', 'G3'],
+  [demosPortal[5].folio, 'Interconexión FV 40 kW · interconexión concluida', 'G3'],
+];
+
 /** Casos ficticios para recorrer la cartera desde prefactibilidad hasta seguimiento con CFE. */
 export const carteraDemo: readonly Proyecto[] = [
   crearCasoDemo({
@@ -124,8 +134,12 @@ export const carteraDemo: readonly Proyecto[] = [
     cliente: 'Agrovalle Sonora (demo)', municipio: 'Cajeme', etapa: 'G2', potenciaAcKw: 35,
   }),
   crearCasoDemo({
-    id: 'demo-kv-005', folio: 'KV-2026-005', nombre: 'Sistema fotovoltaico comercial · 48 kW',
+    id: 'demo-kv-012', folio: 'KV-2026-012', nombre: 'Sistema fotovoltaico comercial · 48 kW',
     cliente: 'Hotel Costa Norte (demo)', municipio: 'Puerto Peñasco', etapa: 'G3', potenciaAcKw: 48,
     observacionCfe: 'Confirmar la vigencia del recibo de servicio para continuar con la revisión del expediente.',
   }),
+  // Escenarios 2 a 6 del portal del cliente: mismo folio y mismo titular ficticio que ve el cliente.
+  ...ESCENARIOS_PORTAL.map(([folio, nombre, etapa]) => crearCasoDemo({
+    id: 'demo-' + folio.toLowerCase(), folio, nombre, etapa, cliente: TITULAR_DEMO.nombre + ' (demo)', municipio: 'Hermosillo', potenciaAcKw: 40,
+  })),
 ];

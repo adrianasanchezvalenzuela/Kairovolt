@@ -73,13 +73,7 @@ export function crearServidorDemo(o: { local: AlmacenClaves; sesion: AlmacenClav
   };
 
   const puente: PuenteDemo = {
-    recepciones: (folio) => enSerie(async () => { sincronizar(); return actual.almacenes.recepciones.listar(folio); }),
-    revisar: (folio, recibo, estado, motivo) => enSerie(async () => {
-      sincronizar();
-      const ok = await actual.almacenes.recepciones.revisar(folio, recibo, estado, motivo);
-      if (ok) guardar();
-      return ok;
-    }),
+    participantes: (folio) => enSerie(async () => { sincronizar(); return new Map(actual.almacenes.participantes.exportar()).get(folio) ?? null; }),
   };
 
   return {

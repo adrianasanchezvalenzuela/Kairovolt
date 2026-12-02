@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demosPortal } from '../data/demos-portal';
+import { datosIniciales } from '../application/participantes';
+import { CLAVE_ESTADO_DEMO } from './modo';
 import { crearServidorDemo, type AlmacenClaves } from './servidor-demo';
 
 const almacen = (): AlmacenClaves => {
@@ -22,24 +24,32 @@ describe('backend demo del navegador', () => {
     }
   });
 
-  it('comparte entre pestañas la sesión guardada, los envíos y la decisión de IDC', async () => {
+  it('comparte entre pestañas la sesión guardada y lo capturado por el cliente', async () => {
     const local = almacen();
     const sesion = almacen();
     const cliente = crearServidorDemo({ local, sesion });
     const panel = crearServidorDemo({ local, sesion: almacen() });
     await entrar(cliente, 0);
-    const cuerpo = new FormData();
-    cuerpo.set('archivo', new File(['%PDF-1.4\n%%EOF'], 'identificacion.pdf', { type: 'application/pdf' }));
-    const subida = await pedir(cliente, '/api/demo/portal/documentos/identificacion_oficial', { method: 'POST', headers: CSRF, body: cuerpo });
-    expect(subida.status).toBe(201);
-    const folio = demosPortal[0]!.folio;
-    const [r] = await panel.puente.recepciones(folio);
-    expect(r?.archivo).toBe('identificacion.pdf');
-    expect(await panel.puente.revisar(folio, r!.recibo, 'rechazado', 'Falta el reverso.')).toBe(true);
-    // Recarga de la página: instancia nueva, misma sesión y mismo estado.
+    const guardado = await pedir(cliente, '/api/demo/portal/participantes', {
+      method: 'POST', headers: { ...CSRF, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: 0, confirmado: false, datos: { ...datosIniciales, titular: 'Titular de prueba' } }),
+    });
+    expect(guardado.status).toBeLessThan(300);
+    expect((await panel.puente.participantes(demosPortal[0]!.folio))?.datos.titular).toBe('Titular de prueba');
+    // Recarga de la página: instancia nueva, misma sesión.
     const recargado = crearServidorDemo({ local, sesion });
-    const vista = await (await pedir(recargado, '/api/demo/portal/vista')).json() as { recepciones?: unknown };
-    expect(JSON.stringify(vista)).toContain('Falta el reverso.');
+    expect((await pedir(recargado, '/api/demo/portal/vista')).status).toBe(200);
+  });
+
+  it('admite el envío de un archivo sin guardar su contenido en el navegador', async () => {
+    const local = almacen();
+    const s = crearServidorDemo({ local, sesion: almacen() });
+    await entrar(s, 0);
+    const cuerpo = new FormData();
+    cuerpo.set('archivo', new File(['%PDF-1.4 CONTENIDO-PRIVADO %%EOF'], 'identificacion.pdf', { type: 'application/pdf' }));
+    expect((await pedir(s, '/api/demo/portal/documentos/identificacion_oficial', { method: 'POST', headers: CSRF, body: cuerpo })).status).toBe(201);
+    expect(local.getItem(CLAVE_ESTADO_DEMO)).toContain('identificacion.pdf');
+    expect(local.getItem(CLAVE_ESTADO_DEMO)).not.toContain('CONTENIDO-PRIVADO');
   });
 
   it('atiende las rutas administrativas de citas sin credenciales reales', async () => {

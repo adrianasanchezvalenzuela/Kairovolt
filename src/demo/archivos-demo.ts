@@ -33,11 +33,14 @@ export const ADJUNTOS_CARTA: readonly ArchivoDemo[] = [
 // Archivos que el usuario elige en esta sesión (solo memoria del navegador; nunca salen del equipo).
 const subidos = new Map<string, string>();
 const llave = (folio: string, id: string, n: number) => `${folio}:${id}:${n}`;
-export function registrarArchivoSubido(folio: string, id: string, n: number, archivo: File) { subidos.set(llave(folio, id, n), URL.createObjectURL(archivo)); }
-
-const porRecibo = new Map<string, string>();
-export function registrarArchivoRecibo(recibo: string, archivo: File) { porRecibo.set(recibo, URL.createObjectURL(archivo)); }
-export const urlDeRecibo = (recibo: string) => porRecibo.get(recibo);
+// Se comparten con las demás pestañas abiertas, siempre en memoria.
+const canal = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('kairovolt:demo-archivos') : null;
+canal?.addEventListener('message', (e: MessageEvent<{ clave: string; archivo: Blob }>) => { subidos.set(e.data.clave, URL.createObjectURL(e.data.archivo)); });
+export function registrarArchivoSubido(folio: string, id: string, n: number, archivo: File) {
+  const clave = llave(folio, id, n);
+  subidos.set(clave, URL.createObjectURL(archivo));
+  canal?.postMessage({ clave, archivo });
+}
 
 /** Archivo asociado a una versión. Siempre devuelve uno: lo subido en la sesión o, si no, el de demostración. */
 export function archivoDeVersion(folio: string, id: string, v: VersionDemo): ArchivoDemo {

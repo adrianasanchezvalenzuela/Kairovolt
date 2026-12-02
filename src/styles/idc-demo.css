@@ -1,5 +1,17 @@
 /* Panel IDC de demostración (reutiliza las variables .kvp del portal) */
 .kv-idc { min-height: 100svh; background: var(--pc-fondo); }
+.kv-idc--integrado { min-height: 0; border-radius: 24px; overflow: clip; }
+.kv-idc--integrado .kv-idc__contenido { padding-top: 8px; }
+.kv-idc__consulta { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; padding: 16px clamp(16px, 3vw, 40px) 8px; }
+.kv-idc__consulta form { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.kv-idc__consulta label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.kv-idc__consulta input, .kv-idc__envio input { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--pc-borde); background: #fff; }
+.kv-idc__consulta nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.kv-idc__consulta nav button { font: 600 13px var(--kv-mono); padding: 7px 10px; border-radius: 999px; border: 1px solid var(--pc-borde); background: #fff; color: var(--pc-navy); cursor: pointer; }
+.kv-idc__consulta nav button[aria-current='page'] { background: var(--pc-navy); border-color: var(--pc-navy); color: #fff; }
+.kv-idc__cliente { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-weight: 650; color: var(--pc-teal); }
+.kv-idc__consulta p { width: 100%; color: #8a2c1d; }
+.kv-idc__grupo li.kv-idc__envio .kv-idc__botones { grid-column: 1 / -1; }
 .kv-idc__barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 10px clamp(16px, 3vw, 40px); background: var(--pc-navy); color: #fff; }
 .kv-idc__marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
 .kv-idc__marca img { border-radius: 10px; }

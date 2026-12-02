@@ -254,6 +254,15 @@ export const accionesDemo = {
     });
   },
 
+  /** Comentario de IDC que avisa al cliente sin cambiar el estado del documento. */
+  comentar(folio: string, id: string, texto: string) {
+    const def = definicion(id)!;
+    aplicar(folio, {
+      doc: id, estado: obtener(folio).docs[id]?.estado ?? 'pendiente', evento: `IDC dejó un comentario sobre ${def.corto.toLowerCase()}`,
+      aviso: { titulo: `Comentario de IDC sobre ${def.corto.toLowerCase()}`, detalle: texto, tipo: 'recepcion' },
+    });
+  },
+
   solicitarCorreccion(folio: string, id: string, texto: string) {
     const def = definicion(id)!;
     const estado: EstadoDemo = id === 'solicitud' ? 'lista_para_firmar' : 'por_corregir';

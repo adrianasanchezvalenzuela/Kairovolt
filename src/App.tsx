@@ -1,6 +1,6 @@
 import { BASE_DEMO, esRutaDemo } from '@/demo/modo';
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { PortalLayout } from '@/components/layout/PortalLayout';
 import { FuenteDatosProvider } from '@/hooks/FuenteDatos';
@@ -46,8 +46,13 @@ const PortalVisita = lazy(() => import('@/pages/portal/PortalVisita').then((m) =
 const Configuracion = lazy(() => import('@/pages/Configuracion').then((m) => ({ default: m.Configuracion })));
 // Solo se descargan en /demo.
 const PortalDemos = lazy(() => import('@/pages/portal/PortalDemos').then((m) => ({ default: m.PortalDemos })));
-const IdcDemo = lazy(() => import('@/pages/IdcDemo').then((m) => ({ default: m.IdcDemo })));
 const PortalRevisionDemo = lazy(() => import('@/pages/portal/PortalRevisionDemo').then((m) => ({ default: m.PortalRevisionDemo })));
+
+/** Enlace anterior a la vista de revisión: ahora es una sección del panel (solo en demostración). */
+function EnlaceIdcAnterior() {
+  const { folio } = useParams();
+  return <Navigate to={'/portal-idc?tab=revision' + (folio ? '&folio=' + folio : '')} replace />;
+}
 
 /** La landing pública vive fuera de /demo: volver a ella recarga la app ya sin el backend de demostración. */
 function SalirALanding() {
@@ -91,7 +96,7 @@ export function App() {
           <Route path="restablecer" element={<Restablecer />} />
           <Route path="proyectos/:id" element={<ProyectoDetalle />} />
         </Route>
-        {demo && <Route path="idc/:folio?" element={<Suspense fallback={null}><IdcDemo /></Suspense>} />}
+        <Route path="idc/:folio?" element={<EnlaceIdcAnterior />} />
         {/* Prototipo visual: datos ficticios y estado local, aislado de Supabase y Zoho. */}
         <Route path="prototipo">
           <Route index element={<Portada />} />

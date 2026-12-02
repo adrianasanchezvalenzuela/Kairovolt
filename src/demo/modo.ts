@@ -2,7 +2,7 @@
  * Separación entre modo demostración y modo real: la decide SOLO la ruta. Todo lo que cuelga de `/demo` usa datos ficticios
  * locales (el backend demo corre dentro del navegador) y nada bajo esa ruta habla con Supabase, Zoho ni correo.
  */
-import type { Recepcion } from '../application/portal-cliente';
+import type { VersionParticipantes } from '../application/participantes';
 
 export const BASE_DEMO = '/demo';
 
@@ -21,8 +21,7 @@ export const CLAVE_SESION_DEMO = 'kairovolt:demo-sesion-portal:v1';
 
 /** Lo que el panel IDC demo necesita del backend demo sin tener la sesión de un cliente. */
 export interface PuenteDemo {
-  recepciones(folio: string): Promise<Recepcion[]>;
-  revisar(folio: string, recibo: string, estado: 'rechazado' | 'prevalidado', motivo: string): Promise<boolean>;
+  participantes(folio: string): Promise<VersionParticipantes | null>;
 }
 
 let puente: PuenteDemo | null = null;

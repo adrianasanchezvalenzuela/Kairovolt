@@ -1,20 +1,21 @@
-import { esRutaDemo } from '@/demo/modo';
-import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ClipboardCheck, ExternalLink, FileSearch, Mail, MessageSquareWarning, RotateCcw, Send, ShieldCheck, Upload } from 'lucide-react';
 import { Cargador, fecha, Pastilla, VisorArchivo, Versiones } from '@/components/portal/DocumentosPorResponsable';
 import { Dialogo } from '@/components/ui/Dialogo';
 import { registrarArchivoSubido } from '@/demo/archivos-demo';
+import type { VersionParticipantes } from '@/application/participantes';
+import { demosPortal } from '@/data/demos-portal';
+import { TITULAR_DEMO } from '@/data/personas-demo';
+import { CLAVE_ESTADO_DEMO, puenteDemo } from '@/demo/modo';
 import {
-  accionesDemo, DOCUMENTOS_DEMO, definicion, esFavorable, esFolioDocumentalDemo, FOLIO_DEMO_ENTREGA, FOLIO_DEMO_PREPARACION,
+  accionesDemo, DOCUMENTOS_DEMO, definicion, esFavorable, esFolioDocumentalDemo, FOLIO_DEMO_PREPARACION,
   LEYENDA_DEMO, textoEstado, useExpedienteDemo, type DefDocumento, type DocEstado, type Grupo,
 } from '@/demo/expediente-demo';
 import '@/styles/idc-demo.css';
 
-const FOLIOS = [
-  { folio: FOLIO_DEMO_PREPARACION, nombre: 'Demo 2 · Preparación documental' },
-  { folio: FOLIO_DEMO_ENTREGA, nombre: 'Demo 3 · Listo para entrega física' },
-];
+/** Folios con expediente documental en la demostración (todos del mismo titular ficticio). */
+const FOLIOS = demosPortal.map((d) => ({ folio: d.folio as string, nombre: d.titulo as string }));
 const SECCIONES: { id: Grupo; titulo: string; nota: string }[] = [
   { id: 'cliente', titulo: 'Documentos del cliente', nota: 'El cliente los sube; IDC los revisa y prevalida.' },
   { id: 'conjunto', titulo: 'Solicitud compartida', nota: 'IDC la prepara con los datos del cliente; el cliente la firma y la devuelve.' },
@@ -22,11 +23,54 @@ const SECCIONES: { id: Grupo; titulo: string; nota: string }[] = [
 ];
 const FRASES = ['Falta firma o sello.', 'El archivo está borroso o cortado.', 'Los datos no coinciden con el recibo CFE.'];
 
-export function IdcDemo() {
-  const { folio = FOLIO_DEMO_PREPARACION } = useParams();
-  if (!esRutaDemo()) return <Navigate to="/" replace />;
-  if (!esFolioDocumentalDemo(folio)) return <Navigate to={'/idc/' + FOLIO_DEMO_PREPARACION} replace />;
-  return <Panel key={folio} folio={folio} />;
+export function RevisionDocumental({ folio, onFolio }: { folio: string; onFolio: (folio: string) => void }) {
+  const [busqueda, setBusqueda] = useState('');
+  const [noEncontrado, setNoEncontrado] = useState('');
+  const actual = FOLIOS.some((f) => f.folio === folio) ? folio : FOLIO_DEMO_PREPARACION;
+
+  function buscar(e: FormEvent) {
+    e.preventDefault();
+    const q = busqueda.trim().toUpperCase();
+    const hallado = FOLIOS.find((f) => f.folio === q || f.folio.endsWith('-' + q.padStart(3, '0')));
+    setNoEncontrado(hallado || !q ? '' : q);
+    if (hallado) { onFolio(hallado.folio); setBusqueda(''); }
+  }
+
+  return <div className="kvp kv-idc kv-idc--integrado">
+    <div className="kv-idc__consulta">
+      <form onSubmit={buscar} role="search">
+        <label>Consultar por folio <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="KV-2026-005" list="folios-demo" /></label>
+        <datalist id="folios-demo">{FOLIOS.map((f) => <option key={f.folio} value={f.folio}>{f.nombre}</option>)}</datalist>
+        <button type="submit" className="kvp-boton kvp-boton--suave"><FileSearch size={16} aria-hidden="true" /> Buscar</button>
+      </form>
+      <nav aria-label="Expedientes de demostración">{FOLIOS.map((f) => <button key={f.folio} type="button" aria-current={f.folio === actual ? 'page' : undefined} onClick={() => onFolio(f.folio)} title={f.nombre}>{f.folio}</button>)}</nav>
+      <Link className="kv-idc__cliente" to={'/portal/demos?abrir=' + actual}><ExternalLink size={15} aria-hidden="true" /> Ver como cliente</Link>
+      {noEncontrado && <p role="alert">No hay un expediente de demostración con el folio «{noEncontrado}».</p>}
+    </div>
+    {esFolioDocumentalDemo(actual) ? <Panel key={actual} folio={actual} /> : <Captura key={actual} folio={actual} />}
+  </div>;
+}
+
+/** Folio en captura inicial: todavía no hay documentos, solo los datos que el cliente registra en «Mis datos». */
+function Captura({ folio }: { folio: string }) {
+  const [version, setVersion] = useState<VersionParticipantes | null>(null);
+  useEffect(() => {
+    const cargar = () => void puenteDemo()?.participantes(folio).then(setVersion);
+    cargar();
+    const alCambiar = (e: StorageEvent) => { if (e.key === CLAVE_ESTADO_DEMO) cargar(); };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, [folio]);
+  const d = version?.datos;
+  const filas = d ? [['Titular', d.titular], ['Apoderado', d.apoderado], ['Representante', d.representante], ['Testigos', d.testigos.filter(Boolean).join(' · ')]].filter(([, v]) => v) : [];
+
+  return <main className="kv-idc__contenido">
+    <section className="kv-idc__titulo"><span className="kv-cliente-etiqueta">Expediente {folio}</span><h1>Datos capturados</h1>
+      <p>Este escenario está en la captura inicial: los documentos se habilitan en etapas posteriores.</p></section>
+    <section className="kv-idc__grupo kv-idc__grupo--cliente"><header><h2>Mis datos del cliente</h2><p>{!version ? 'El cliente aún no ha guardado sus datos.' : version.confirmado ? 'Confirmados por el cliente.' : 'Borrador sin confirmar.'}</p></header>
+      {filas.length > 0 && <ul>{filas.map(([k, v]) => <li key={k}><div><strong>{k}</strong><small>{v}</small></div></li>)}</ul>}
+    </section>
+  </main>;
 }
 
 function Panel({ folio }: { folio: string }) {
@@ -40,16 +84,10 @@ function Panel({ folio }: { folio: string }) {
   const flash = (t: string) => { setAviso(t); setTimeout(() => setAviso(''), 5000); };
   const get = (id: string): DocEstado => e.docs[id] ?? { estado: 'pendiente', versiones: [], reportes: [] };
 
-  return <div className="kvp kv-idc">
-    <header className="kv-idc__barra">
-      <Link to="/" className="kv-idc__marca" aria-label="KairóVolt, volver al inicio"><img src="/brand/kairovolt-logo.svg" alt="" width="38" height="38" /><span><strong>KairóVolt</strong><small>Revisión de expedientes · IDC</small></span></Link>
-      <nav aria-label="Expediente de demostración">{FOLIOS.map((f) => <Link key={f.folio} to={'/idc/' + f.folio} aria-current={f.folio === folio ? 'page' : undefined}>{f.nombre}</Link>)}</nav>
-      <span className="kv-idc__enlaces"><Link className="kv-idc__ver" to="/panel">Panel administrativo</Link><Link className="kv-idc__ver" to="/portal/demos"><ExternalLink size={15} aria-hidden="true" /> Ver como cliente</Link></span>
-    </header>
-
+  return <>
     <main className="kv-idc__contenido">
       <section className="kv-idc__titulo">
-        <span className="kv-cliente-etiqueta">Expediente {folio}</span>
+        <span className="kv-cliente-etiqueta">Expediente {folio} · {TITULAR_DEMO.nombre}</span>
         <h1>Documentos del expediente</h1>
         <p>Lo que hagas aquí se refleja al instante en el portal del cliente. Datos ficticios; no se envían correos ni se escribe en Supabase o Zoho.</p>
         <div className="kv-idc__cifras">
@@ -89,11 +127,12 @@ function Panel({ folio }: { folio: string }) {
     <Dialogo abierto={!!def} titulo={def?.nombre ?? ''} onCerrar={() => setAbierto(null)} posicion="derecha">
       {def && <Gestion def={def} doc={get(def.id)} folio={folio} onListo={(m) => { flash(m); setAbierto(null); }} />}
     </Dialogo>
-  </div>;
+  </>;
 }
 
 function Gestion({ def, doc, folio, onListo }: { def: DefDocumento; doc: DocEstado; folio: string; onListo: (m: string) => void }) {
   const [texto, setTexto] = useState('');
+  const [nota, setNota] = useState('');
   const ultima = doc.versiones.at(-1);
   const [ver, setVer] = useState(ultima?.n ?? 0);
   const version = doc.versiones.find((x) => x.n === ver) ?? ultima;
@@ -136,6 +175,12 @@ function Gestion({ def, doc, folio, onListo }: { def: DefDocumento; doc: DocEsta
         {e === 'disponible' && <button type="button" className="kvp-boton kvp-boton--suave" onClick={() => { accionesDemo.marcarEnPreparacion(folio, def.id); onListo(`${def.corto} volvió a preparación.`); }}>Volver a preparación</button>}
       </div>
     </section>}
+
+    <section className="kv-idc__decision">
+      <h3>Comentario sin cambiar el estado</h3>
+      <label>Mensaje visible para el cliente<textarea rows={2} value={nota} onChange={(ev) => setNota(ev.target.value)} /></label>
+      <div className="kv-idc__botones"><button type="button" className="kvp-boton kvp-boton--suave" disabled={!nota.trim()} onClick={() => { accionesDemo.comentar(folio, def.id, nota.trim()); onListo('Comentario enviado a los avisos del cliente (simulado).'); }}><Send size={16} aria-hidden="true" /> Enviar comentario</button></div>
+    </section>
 
     {doc.reportes.length > 0 && <section className="kv-idc__reportes"><h3>Reportes del cliente</h3>
       <ul>{doc.reportes.map((r) => <li key={r.fecha}><time>{fecha(r.fecha)}</time> {r.texto}</li>)}</ul></section>}

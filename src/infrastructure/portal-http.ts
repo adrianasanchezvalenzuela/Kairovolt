@@ -1,6 +1,5 @@
 import { ErrorPortal, type CodigoErrorPortal, type EstadoPortal, type PortalRepositorio, type ResultadoSubida, type VistaPortalConEstado } from '@/application/portal-acceso';
 import type { VersionParticipantes } from '@/application/participantes';
-import { registrarArchivoRecibo } from '@/demo/archivos-demo';
 import { esRutaDemo } from '@/demo/modo';
 import type { ProgresoPreparacion } from '@/domain/checklist/preparacion';
 import type {
@@ -166,9 +165,7 @@ async function subirEnDemo(documentoId: string, archivo: File, onProgreso?: (p: 
   const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   if (r.status !== 201) throw errorDeRespuesta(r.status, data);
   onProgreso?.(100);
-  const resultado = data as unknown as ResultadoSubida;
-  registrarArchivoRecibo(resultado.recepcion.recibo, archivo);
-  return resultado;
+  return data as unknown as ResultadoSubida;
 }
 
 export const portalHttp: PortalRepositorio = {

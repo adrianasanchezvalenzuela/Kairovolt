@@ -1,6 +1,6 @@
 import { esRutaDemo } from '@/demo/modo';
-import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Compass, Users, type LucideIcon } from 'lucide-react';
 import { EnergiaPortal, MarcaPortal } from '@/components/portal/DisenoPortal';
 import { DEMOS_VISUAL } from '@/components/portal/demos-visual';
@@ -21,6 +21,15 @@ export function PortalDemos() {
   const navegar = useNavigate();
   const [ocupado, setOcupado] = useState('');
   const [error, setError] = useState('');
+  const [parametros] = useSearchParams();
+  const abierto = useRef(false);
+  useEffect(() => {
+    const folio = parametros.get('abrir');
+    const demo = demosPortal.find((d) => d.folio === folio);
+    if (!demo || abierto.current) return;
+    abierto.current = true;
+    void entrar(demo.folio, demo.codigo).then(() => navegar('/portal/inicio', { replace: true })).catch(() => setError('No se pudo abrir la demostración.'));
+  }, [parametros, entrar, navegar]);
   if (!esRutaDemo()) return <Navigate to="/" replace />;
 
   const tarjetas: Tarjeta[] = [
@@ -49,7 +58,7 @@ export function PortalDemos() {
       </div>
       <EnergiaPortal className="kv-sel__energia" />
     </div>
-    <p className="kv-sel__idc"><Users size={18} aria-hidden="true" /> ¿Quieres ver el otro lado? <Link to="/idc/KV-2026-005">Ver perspectiva de IDC</Link></p>
+    <p className="kv-sel__idc"><Users size={18} aria-hidden="true" /> ¿Quieres ver el otro lado? <Link to="/portal-idc">Ver perspectiva de IDC</Link></p>
     {error && <AlertPanel tono="error">{error}</AlertPanel>}
 
     <div className="kv-sel__rejilla">{tarjetas.map((t) => <article key={t.clave} className={'kv-sel__tarjeta' + (t.oscuro ? ' kv-sel__tarjeta--oscura' : '') + (t.clave === 'consulta' ? ' kv-sel__tarjeta--previa' : '')}
