@@ -20,7 +20,7 @@ Comprobado en el equipo, sin red:
 - `PORTAL_MODO_DEMO` no está definida y, además, solo afecta al portal del cliente; no desactiva Zoho ni el inicio de sesión.
 - No hay variables del sistema que pisen a las del archivo.
 - No se perdieron archivos respecto de `fase-diseno-demo` ni de `main`.
-- `vite preview` (puerto 4173) sirve solo la interfaz, sin backend. Había un proceso así abierto en el equipo.
+- `vite preview` (puerto 4173) servía solo la interfaz, sin backend. Corregido después: ahora monta la misma API.
 
 **Correo (Gmail → Resend).** Ninguna rama contiene un envío por SMTP. Gmail aparece solo en `supabase/README.md`, como
 configuración SMTP que se captura en el panel de Supabase para los correos de recuperación de contraseña. Resend se añadió
@@ -82,8 +82,8 @@ tener credenciales.
 
 Antes, reemplaza las credenciales expuestas (sección 10). Después:
 
-1. Cierra el proceso `vite preview` si sigue abierto en el puerto 4173.
-2. En `C:\Kairovolt` ejecuta `npm run dev` (o `npm start`, que sirve en `http://127.0.0.1:8787`).
+1. Cierra los servidores que sigan abiertos de antes.
+2. En `C:\Kairovolt` ejecuta `npm run dev`, `npm run build` y `npm run preview`, o `npm start` (`http://127.0.0.1:8787`).
 3. Abre la dirección que muestre la terminal seguida de `/admin`.
 4. Escribe el correo y la contraseña de tu usuario de Supabase. Necesita un perfil activo y con rol válido en `perfiles`.
 

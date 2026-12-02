@@ -63,7 +63,7 @@ export function Acceso() {
       <>
         <h1>Iniciar sesión</h1>
         <AlertPanel tono="error">{integracion.zoho === 'backend_no_disponible'
-          ? 'El backend no responde. Inicia la aplicación con «npm run dev» o «npm start»; «vite preview» solo sirve la interfaz.'
+          ? 'El backend no responde. Comprueba que «npm run dev», «npm run preview» o «npm start» sigan en ejecución.'
           : 'El acceso no está configurado en el backend (falta SUPABASE_PUBLISHABLE_KEY o ADMIN_TOKEN en server/.env).'}</AlertPanel>
         <p><a href="/demo/panel">Abrir la demostración</a></p>
       </>

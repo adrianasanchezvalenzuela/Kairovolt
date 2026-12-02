@@ -19,6 +19,7 @@ Guía completa de configuración: [docs/ZOHO_SETUP.md](docs/ZOHO_SETUP.md).
 ```
 copy server\.env.example server\.env   # completar credenciales; nunca se suben a git
 npm run dev                             # interfaz + API en UN solo puerto (el que muestre Vite)
+npm run build && npm run preview        # interfaz compilada + API en UN solo puerto (4173 por defecto)
 npm start                               # producción local: compila y sirve dist + API en http://127.0.0.1:8787
 ```
 

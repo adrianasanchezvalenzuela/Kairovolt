@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/ui/Estados';
 const CAUSA: Record<MotivoMock, { titulo: string; pasos: string }> = {
   sin_credenciales: { titulo: 'Zoho no está configurado en el servidor', pasos: 'Completa ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET y ZOHO_REFRESH_TOKEN en server/.env y reinicia el servidor.' },
   error_zoho: { titulo: 'Zoho rechazó la autenticación', pasos: 'Genera un refresh token nuevo, comprueba que las URL de Zoho sean las de tu datacenter y reinicia el servidor.' },
-  backend_no_disponible: { titulo: 'El backend no responde', pasos: 'Inicia la aplicación con «npm run dev» o «npm start». «vite preview» solo sirve la interfaz, sin backend.' },
+  backend_no_disponible: { titulo: 'El backend no responde', pasos: 'Comprueba que «npm run dev», «npm run preview» o «npm start» sigan en ejecución.' },
   requiere_login: { titulo: 'Falta iniciar sesión', pasos: 'Entra con tu usuario IDC.' },
   login_deshabilitado: { titulo: 'El acceso no está configurado', pasos: 'Configura SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY y SUPABASE_SECRET_KEY (o ADMIN_TOKEN) en server/.env.' },
 };
