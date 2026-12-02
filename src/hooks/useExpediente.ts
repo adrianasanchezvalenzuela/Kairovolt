@@ -15,6 +15,7 @@ import type { Proyecto } from '@/domain/proyecto/proyecto';
 import { hayRequisitosPendientesDeIDC } from '@/domain/checklist/catalogo';
 import type { ResultadoValidacion } from '@/domain/reglas/tipos';
 import { puede } from '@/domain/usuarios/permisos';
+import { esRutaDemo } from '@/demo/modo';
 import { decisionesRepositorio } from '@/infrastructure';
 import type { CatalogoRepositorio } from '@/infrastructure/catalogo';
 import { useFuenteDatos } from './FuenteDatos';
@@ -60,6 +61,16 @@ export function useCartera() {
       .catch((e: unknown) => setError(mensaje(e)));
   }, [repositorio, catalogo]);
   useEffect(recargar, [recargar]);
+  // Demostración: lo que se haga en el portal desde otra pestaña actualiza las cifras sin recargar la página.
+  useEffect(() => {
+    if (!esRutaDemo()) return;
+    const alCambiar = (e: StorageEvent) => {
+      if (!e.key?.startsWith('kairovolt:demo')) return;
+      void repositorio.listar().then((ps) => Promise.all(ps.map((p) => armar(p, decisionesRepositorio, catalogo)))).then((r) => setItems(r.map((x) => x.item))).catch(() => {});
+    };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, [repositorio, catalogo]);
 
   return { items, error, recargar, hoy: hoyIso() };
 }

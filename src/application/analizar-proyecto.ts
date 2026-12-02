@@ -3,6 +3,7 @@ import { ORDEN_COMPUERTAS, type CompuertaId } from '@/domain/compuertas/compuert
 import {
   evaluarCarpetaFisica, evaluarChecklist, progresoGlobal, type CarpetaFisica, type Progreso, type Requisito, type ResumenCompuerta,
 } from '@/domain/checklist/checklist';
+import { fechaHoyHermosillo } from '@/domain/citas/cita';
 import type { Observacion } from '@/domain/observaciones/observacion';
 import { excepcionesVigentes } from '@/domain/observaciones/resolucion';
 import type { Proyecto } from '@/domain/proyecto/proyecto';
@@ -73,7 +74,8 @@ export function analizarProyecto(p: Proyecto, { hoy, requisitos, config }: Opcio
   };
 }
 
-export const hoyIso = (): string => new Date().toISOString().slice(0, 10);
+/** Fecha de hoy en Hermosillo: los vencimientos y atrasos se cuentan con el calendario local, no con UTC. */
+export const hoyIso = (): string => fechaHoyHermosillo(Date.now());
 
 /** Ids de los documentos cuya vigencia está vencida (resultados VIG-001 que no cumplen). */
 export function documentosVencidos(a: AnalisisProyecto): ReadonlySet<string> {
