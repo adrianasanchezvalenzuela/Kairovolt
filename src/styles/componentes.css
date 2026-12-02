@@ -58,7 +58,7 @@
 .kv-pagina-enc__texto > h1 { font-size: clamp(28px, 3vw, 36px); font-weight: 780; letter-spacing: -.045em; }
 .kv-pagina-enc__migas { margin: 0 0 4px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; color: var(--kv-texto-suave); }
 .kv-pagina-enc__migas li + li::before { content: '/'; margin-right: 4px; color: var(--kv-borde); }
-.kv-pagina-enc__meta { margin: 6px 0 0; color: var(--kv-texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv-pagina-enc__meta { margin: 6px 0 0; color: var(--kv-texto-suave); }
 .kv-pagina-enc__acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- AlertPanel ---------- */
