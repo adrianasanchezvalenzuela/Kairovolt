@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { Notificacion, VistaPortal } from '../application/portal-cliente';
-import { FOLIOS_TRAMITE_DEMO } from '../data/demos-portal';
+import { FOLIOS_PREVIOS_RECORRIDO, FOLIOS_TRAMITE_DEMO } from '../data/demos-portal';
 import { diaDemo } from '../data/personas-demo';
 import { CORREO_CLIENTE_DEMO, expedienteDemoCompleto, leerExpedienteDemo } from './expediente-demo';
 
@@ -147,7 +147,8 @@ function concluida(): TramiteDemo {
 }
 
 function semilla(folio: string): TramiteDemo {
-  const t = folio === FOLIO_CONCLUIDA ? concluida() : folio === FOLIO_MEDIDOR ? programadaDic() : hastaResolucion();
+  // Antes de entregar el expediente físico (demos 3 y 4), el recorrido arranca sin hitos del trámite.
+  const t = FOLIOS_PREVIOS_RECORRIDO.includes(folio) ? base() : folio === FOLIO_CONCLUIDA ? concluida() : folio === FOLIO_MEDIDOR ? programadaDic() : hastaResolucion();
   // Más reciente primero.
   t.eventos.sort((a, b) => b.fecha.localeCompare(a.fecha)); t.avisos.sort((a, b) => b.fecha.localeCompare(a.fecha));
   return t;

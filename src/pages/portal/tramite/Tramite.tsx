@@ -9,6 +9,7 @@ import { IlustracionMedidor } from '@/components/portal/IlustracionesTramite';
 import { VisorDocumento } from '@/components/portal/VisorDocumento';
 import { PortadaPortal } from '@/components/portal/DisenoPortal';
 import { cfe, type ArchivoDemo } from '@/demo/archivos-demo';
+import { esTramiteDemo } from '@/data/demos-portal';
 import { LEYENDA_DEMO } from '@/demo/expediente-demo';
 import { descargarExpedienteCompleto, documentosExpedienteFinal, registroInstalacionPdf, type DocFinal } from '@/demo/pdf-tramite';
 import {
@@ -238,7 +239,9 @@ export function MiInstalacion() {
 
 // ───────────────────────── Mi recorrido ─────────────────────────
 export function MiRecorrido() {
-  const { t, folio } = useTramite();
+  const { v, t, folio } = useTramite();
+  // Antes del trámite (demos 3 y 4) solo se enlaza lo ya hecho: contratos e instalación aún no existen.
+  const enlazar = (x: { hecho: boolean }) => esTramiteDemo(v) || x.hecho;
   const h = hitosTramite(t, folio); const p = progresoTramite(h);
   const siguiente = h.find((x) => !x.hecho);
   return <>
@@ -250,7 +253,7 @@ export function MiRecorrido() {
       return <details key={e.n} className="kv-tr-etapa" open={!completa && h.find((x) => !x.hecho)?.etapa === e.n} data-completa={completa || undefined}>
         <summary><span className="kv-tr-etapa__n">{completa ? <Check size={16} aria-hidden="true" /> : e.n}</span><div><strong>{e.nombre}</strong><small>{e.descripcion}</small></div><Pill tono={completa ? 'ok' : hechos ? 'info' : 'neutro'}>{completa ? 'Completada' : `${hechos} de ${hs.length}`}</Pill></summary>
         <ol>{hs.map((x) => <li key={x.id} data-hecho={x.hecho || undefined}>{x.hecho ? <Check size={16} aria-hidden="true" /> : <CircleDashed size={16} aria-hidden="true" />}
-          <div><strong>{x.titulo}</strong><small>{x.responsable}{x.fecha ? ' · ' + fecha(x.fecha) : x.hecho ? '' : ' · pendiente'}</small>{x.documentos && <small>Documentos: {x.documentos.join(', ')}</small>}{x.ruta && <Link to={x.ruta}>Consultar</Link>}</div></li>)}</ol>
+          <div><strong>{x.titulo}</strong><small>{x.responsable}{x.fecha ? ' · ' + fecha(x.fecha) : x.hecho ? '' : ' · pendiente'}</small>{x.documentos && <small>Documentos: {x.documentos.join(', ')}</small>}{x.ruta && enlazar(x) && <Link to={x.ruta}>Consultar</Link>}</div></li>)}</ol>
         {proxima ? <p className="kv-tr-etapa__prox"><CircleAlert size={15} aria-hidden="true" /> Próxima acción: {proxima.titulo} ({proxima.responsable}).</p> : <p className="kv-gr-ok"><Check size={15} aria-hidden="true" /> Etapa completada.</p>}
       </details>;
     })}</div>

@@ -18,7 +18,7 @@ import { Integraciones } from '@/pages/Integraciones';
 import { Solicitudes } from '@/pages/Solicitudes';
 import { ProyectoDetalle } from '@/pages/ProyectoDetalle';
 import { PortalProveedor, useVistaPortal } from '@/hooks/PortalContexto';
-import { esTramiteDemo } from '@/data/demos-portal';
+import { conRecorridoDemo, esTramiteDemo } from '@/data/demos-portal';
 import { FOLIO_DEMO_PREPARACION } from '@/demo/expediente-demo';
 import { PortalAcceso } from '@/pages/portal/PortalAcceso';
 import { ConsultaAsesoria, ConsultaAsistente, ConsultaEnviada, ConsultaFin, ConsultaLayout, ConsultaSeguimiento } from '@/pages/portal/consulta/Consulta';
@@ -97,10 +97,16 @@ function SalirALanding() {
   return null;
 }
 
-/** Las pantallas del trámite posterior (contratos, instalación, recorrido, expediente final) solo existen en los demos 4 a 6. */
+/** Las pantallas del trámite posterior (contratos, instalación, expediente final) solo existen en los demos 4 a 6. */
 function SoloTramite({ children }: { children: React.ReactNode }) {
   const v = useVistaPortal();
   return esTramiteDemo(v) ? <>{children}</> : <Navigate to="/portal/inicio" replace />;
+}
+
+/** «Mi recorrido» empieza antes que el resto del trámite: desde el demo 3 de 7. */
+function ConRecorrido({ children }: { children: React.ReactNode }) {
+  const v = useVistaPortal();
+  return conRecorridoDemo(v) ? <>{children}</> : <Navigate to="/portal/inicio" replace />;
 }
 
 /** Galería de componentes: solo en desarrollo (no entra al build de producción). */
@@ -175,7 +181,7 @@ export function App() {
             {demo && <Route path="revision-demo" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo revisión de prueba…" />}><PortalRevisionDemo /></Suspense>} />}
             <Route path="contratos" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tus contratos…" />}><MisContratos /></Suspense></SoloTramite>} />
             <Route path="instalacion" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tu instalación…" />}><MiInstalacion /></Suspense></SoloTramite>} />
-            <Route path="recorrido" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tu recorrido…" />}><MiRecorrido /></Suspense></SoloTramite>} />
+            <Route path="recorrido" element={<ConRecorrido><Suspense fallback={<CargaPortal etiqueta="Abriendo tu recorrido…" />}><MiRecorrido /></Suspense></ConRecorrido>} />
             <Route path="expediente" element={<SoloTramite><Suspense fallback={<CargaPortal etiqueta="Abriendo tu expediente…" />}><ExpedienteFinal /></Suspense></SoloTramite>} />
             <Route path="mis-datos" element={<PortalMisDatos />} />
             <Route path="documentos" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo tus documentos…" />}><PortalDocumentos /></Suspense>} />

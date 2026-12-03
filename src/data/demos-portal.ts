@@ -56,6 +56,10 @@ export const FOLIO_CONCLUIDA_DEMO = demosPortal[5].folio;
 export const FOLIOS_TRAMITE_DEMO: readonly string[] = [FOLIO_APROBADA_DEMO, FOLIO_MEDIDOR_DEMO, FOLIO_CONCLUIDA_DEMO];
 export const esTramiteDemo = (vista: { demo: boolean; folio: string }) => vista.demo && FOLIOS_TRAMITE_DEMO.includes(vista.folio);
 
+/** «Mi recorrido» se muestra desde el demo 3 de 7 (preparación documental; el 1 es la consulta inicial). */
+export const FOLIOS_PREVIOS_RECORRIDO: readonly string[] = [FOLIO_DOCUMENTOS_DEMO, FOLIO_CITA_DEMO];
+export const conRecorridoDemo = (vista: { demo: boolean; folio: string }) => vista.demo && [...FOLIOS_PREVIOS_RECORRIDO, ...FOLIOS_TRAMITE_DEMO].includes(vista.folio);
+
 export function esCapturaDemo(vista: { demo: boolean; folio: string }) {
   return demoHabilitada() && vista.demo && vista.folio === FOLIO_CAPTURA_DEMO;
 }

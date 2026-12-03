@@ -7,7 +7,7 @@ import { REQUIERE_ACCION } from '@/components/portal/estados';
 import { Boton } from '@/components/ui/Boton';
 import { ErrorState } from '@/components/ui/Estados';
 import { usePortal } from '@/hooks/PortalContexto';
-import { esCapturaDemo, esTramiteDemo } from '@/data/demos-portal';
+import { conRecorridoDemo, esCapturaDemo, esTramiteDemo } from '@/data/demos-portal';
 import { NavegacionDemos } from '@/components/portal/NavegacionDemos';
 
 export function PortalLayout() {
@@ -31,7 +31,7 @@ export function PortalLayout() {
   const tramite = esTramiteDemo(v);
   const items = [
     { to: '/portal/inicio', etiqueta: 'Inicio', Icono: House, cuenta: 0 },
-    ...(tramite ? [{ to: '/portal/recorrido', etiqueta: 'Mi recorrido', Icono: Waypoints, cuenta: 0 }] : []),
+    ...(conRecorridoDemo(v) ? [{ to: '/portal/recorrido', etiqueta: 'Mi recorrido', Icono: Waypoints, cuenta: 0 }] : []),
     ...(v.permisos.editarParticipantes ? [{ to: '/portal/mis-datos', etiqueta: 'Mis datos', Icono: ClipboardList, cuenta: 0 }] : []),
     ...(!soloCaptura ? [
       { to: '/portal/documentos', etiqueta: 'Documentos', Icono: FolderOpen, cuenta: v.documentos?.filter((d) => REQUIERE_ACCION.includes(d.estado)).length ?? 0 },
