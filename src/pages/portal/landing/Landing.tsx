@@ -160,14 +160,6 @@ export function Landing() {
       </div>
     </section>
 
-    {/* ── Llamada final ── */}
-    <section className="kv-ld-final">
-      <Revela className="kv-ld-wrap kv-ld-final__cuerpo"><h2>Hagamos realidad tu próximo proyecto.</h2>
-        <p>Da el primer paso y descubre cómo KairóVolt puede acompañarte durante tu proceso de interconexión.</p>
-        <div className="kv-ld-botones"><Link to="/portal/consulta" className="kv-ld-boton kv-ld-boton--ambar">Consultar mi proyecto <ArrowRight size={18} aria-hidden="true" /></Link>
-          <Link to="/portal/acceso" className="kv-ld-boton kv-ld-boton--linea">Ya tengo un expediente</Link></div></Revela>
-    </section>
-
     {/* ── Footer ── */}
     <footer id="contacto" className="kv-ld-pie">
       <div className="kv-ld-wrap kv-ld-pie__grid">

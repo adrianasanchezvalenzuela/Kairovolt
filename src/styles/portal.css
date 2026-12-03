@@ -988,8 +988,6 @@
 @media (max-width: 900px) { .kv-ld-bento__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kv-ld-b--salvia { grid-row: span 1; } }
 @media (max-width: 560px) { .kv-ld-bento__rejilla { grid-template-columns: 1fr; } .kv-ld-b--salvia, .kv-ld-b--hielo { grid-column: span 1; } }
 
-.kv-ld-final { background: var(--pc-teal); color: #fff; padding-block: clamp(56px, 8vw, 110px); }
-.kv-ld-final__cuerpo { display: grid; gap: 20px; justify-items: start; } .kv-ld-final h2 { color: #fff; max-width: 16ch; } .kv-ld-final p { font-size: clamp(16px, 1.6vw, 20px); color: #d6ebe9; max-width: 52ch; }
 .kv-ld-pie { background: #0b2030; color: #b8cdd3; padding-top: clamp(36px, 5vw, 64px); }
 .kv-ld-pie__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; padding-bottom: 28px; }
 .kv-ld-pie .kv-cliente-marca strong { color: #fff; } .kv-ld-pie .kv-cliente-marca small { color: #9fb7c0; }
