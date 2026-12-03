@@ -14,6 +14,7 @@ import { Documentos } from '@/pages/Documentos';
 import { Indicadores } from '@/pages/Indicadores';
 import { Proyectos } from '@/pages/Proyectos';
 import { InterconexionCfe } from '@/pages/InterconexionCfe';
+import { Integraciones } from '@/pages/Integraciones';
 import { Solicitudes } from '@/pages/Solicitudes';
 import { ProyectoDetalle } from '@/pages/ProyectoDetalle';
 import { PortalProveedor, useVistaPortal } from '@/hooks/PortalContexto';
@@ -54,6 +55,13 @@ function Anterior({ ruta }: { ruta: (p: URLSearchParams) => string }) {
   const pathname = ruta(p);
   const q = p.toString();
   return <Navigate to={{ pathname, search: q ? `?${q}` : '', hash }} replace />;
+}
+
+/** Integraciones tiene pantalla propia; los enlaces a la antigua pestaña de Configuración llegan a ella. */
+function EntradaConfiguracion() {
+  const { search } = useLocation();
+  if (new URLSearchParams(search).get('seccion') === 'integraciones') return <Anterior ruta={(p) => { p.delete('seccion'); return '/integraciones'; }} />;
+  return <Suspense fallback={<CargaPortal etiqueta="Abriendo configuración…" />}><Configuracion /></Suspense>;
 }
 
 /** Enlace anterior a la vista de revisión: ahora está en Documentos (solo en demostración). */
@@ -122,8 +130,8 @@ export function App() {
           <Route path="seguimiento-cfe" element={<Anterior ruta={() => '/interconexion'} />} />
           <Route path="resultados" element={<Indicadores />} />
           <Route path="indicadores" element={<Anterior ruta={() => '/resultados'} />} />
-          <Route path="integraciones" element={<Anterior ruta={(p) => { p.set('seccion', 'integraciones'); return '/configuracion'; }} />} />
-          <Route path="configuracion" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo configuración…" />}><Configuracion /></Suspense>} />
+          <Route path="integraciones" element={<Integraciones />} />
+          <Route path="configuracion" element={<EntradaConfiguracion />} />
           <Route path="acceso" element={<Acceso />} />
           <Route path="usuarios" element={<Anterior ruta={(p) => { p.set('seccion', 'cuentas'); return '/configuracion'; }} />} />
           <Route path="cuenta" element={<Cuenta />} />

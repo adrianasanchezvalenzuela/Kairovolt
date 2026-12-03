@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { CalendarRange, ChartColumn, FileText, FolderKanban, Headset, Inbox, LayoutDashboard, Settings, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarRange, ChartColumn, FileText, FolderKanban, Headset, Inbox, LayoutDashboard, Plug, Settings, Zap, type LucideIcon } from 'lucide-react';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
 import { useSolicitudesNuevas } from '@/hooks/useSolicitudes';
 import { puede } from '@/domain/usuarios/permisos';
@@ -53,7 +53,7 @@ export function AppShell() {
       { to: '/cronograma', etiqueta: 'Cronograma', icono: icono(CalendarRange) }, { to: '/interconexion', etiqueta: 'Interconexión CFE', icono: icono(Zap) },
     ] },
     { titulo: 'Clientes', items: [{ to: '/atencion-cliente', etiqueta: 'Atención al cliente', icono: icono(Headset) }] },
-    { titulo: 'Administración', items: [{ to: '/resultados', etiqueta: 'Resultados e impacto', icono: icono(ChartColumn) }, { to: '/configuracion', etiqueta: 'Configuración', icono: icono(Settings) }] },
+    { titulo: 'Administración', items: [{ to: '/resultados', etiqueta: 'Resultados e impacto', icono: icono(ChartColumn) }, { to: '/integraciones', etiqueta: 'Integraciones', icono: icono(Plug) }, { to: '/configuracion', etiqueta: 'Configuración', icono: icono(Settings) }] },
   ];
   const portal = { href: demo ? `${BASE_DEMO}/portal/demos` : '/portal/acceso', etiqueta: 'Abrir portal del cliente' };
 

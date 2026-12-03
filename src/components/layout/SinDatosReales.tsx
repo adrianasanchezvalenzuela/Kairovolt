@@ -17,7 +17,7 @@ export function SinDatosReales({ motivo }: { motivo: MotivoMock }) {
   const c = CAUSA[motivo];
   return <ErrorState titulo={c.titulo} descripcion={c.pasos} acciones={<>
     <Boton onClick={() => window.location.reload()}>Reintentar</Boton>
-    <Link to="/configuracion?seccion=integraciones" className="kv-btn kv-btn--secundario">Diagnosticar en Integraciones</Link>
+    <Link to="/integraciones" className="kv-btn kv-btn--secundario">Diagnosticar en Integraciones</Link>
     <a href={RUTA_PANEL_DEMO} className="kv-btn kv-btn--fantasma">Abrir la demostración</a>
   </>} />;
 }
