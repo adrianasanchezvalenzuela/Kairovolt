@@ -1,45 +1,41 @@
 import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { EmptyState } from '@/components/ui/Estados';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Alertas, Compromiso, Etapa, Expediente, fechaCorta } from './ProyectoPartes';
 import type { ProyectoVista } from './ProyectoVista';
+import '@/styles/proyectos.css';
 
 export interface ProjectTableProps {
   proyectos: readonly ProyectoVista[];
   /** Descripción accesible de la tabla. */
   etiqueta?: string;
+  /** Columna adicional con la última fecha registrada. */
+  conMovimiento?: boolean;
 }
 
-export function ProjectTable({ proyectos, etiqueta = 'Proyectos' }: ProjectTableProps) {
-  const conEtapa = proyectos.some((p) => p.etapa !== undefined);
-  const conAccion = proyectos.some((p) => p.proxima !== undefined);
+export function ProjectTable({ proyectos, etiqueta = 'Proyectos', conMovimiento = false }: ProjectTableProps) {
   if (proyectos.length === 0) return <EmptyState titulo="No hay proyectos" descripcion="No hay proyectos con folio KV en la fuente de datos." />;
   return (
-    <div className="kv-tabla-scroll">
-      <table className="kv-tabla--filas-enlace" aria-label={etiqueta}>
+    <div className="kv-pr-lienzo">
+      <table className={'kv-pr-tabla' + (conMovimiento ? ' kv-pr-tabla--movimiento' : '')} aria-label={etiqueta}>
         <thead>
-          <tr><th scope="col">Folio KV</th><th scope="col">Proyecto</th><th scope="col">Cliente</th>{conEtapa && <th scope="col">Etapa</th>}<th scope="col">Expediente</th>{conEtapa && <th scope="col">Bloqueantes</th>}<th scope="col">Observaciones</th>{conAccion && <><th scope="col">Próxima acción</th><th scope="col">Último movimiento</th></>}</tr>
+          <tr><th scope="col">Proyecto</th><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Expediente</th><th scope="col">Situación</th><th scope="col">Próxima acción</th>{conMovimiento && <th scope="col">Último movimiento</th>}<th scope="col"><span className="kv-pr-oculto">Detalle</span></th></tr>
         </thead>
         <tbody>
           {proyectos.map((p) => (
             <tr key={p.id}>
-              <td className="kv-mono kv-nowrap">{p.folio}</td>
-              <td><Link to={p.to}>{p.nombre}</Link>{p.estado && <> <StatusBadge tono={p.estado.tono}>{p.estado.texto}</StatusBadge></>}{p.potenciaKw != null && <span className="kv-doc__detalle">{p.potenciaKw} kW AC</span>}</td>
-              <td>{p.cliente}</td>
-              {conEtapa && <td>{p.etapa}</td>}
-              <td>
-                {p.avance
-                  ? <ProgressBar valor={p.avance.recibidos} total={p.avance.total} etiqueta={`Expediente de ${p.nombre}`} texto={`${p.avance.recibidos}/${p.avance.total}`} />
-                  : <span className="kv-suave">No disponible</span>}
+              <td className="kv-pr-c-proyecto">
+                <Link to={p.to} className="kv-pr-nombre" title={p.ultimoMovimiento ? `Último movimiento: ${fechaCorta(p.ultimoMovimiento)}` : p.ubicacion}>{p.nombre}</Link>
+                <span className="kv-pr-sub"><span className="kv-mono">{p.folio}</span>{p.potenciaKw != null && <span>{p.potenciaKw} kW AC</span>}</span>
               </td>
-              {conEtapa && (
-                <td>{p.bloqueantes == null ? <span className="kv-suave">No evaluable</span> : <StatusBadge tono={p.bloqueantes > 0 ? 'error' : 'ok'} variante={p.bloqueantes > 0 ? 'solido' : 'suave'}>{p.bloqueantes}</StatusBadge>}</td>
-              )}
-              <td>
-                {p.observaciones.abiertas} abiertas
-                {p.observaciones.vencidas > 0 && <> <StatusBadge tono="error" variante="suave">{p.observaciones.vencidas} vencidas</StatusBadge></>}
-              </td>
-              {conAccion && <><td>{p.proxima ? <><Link to={p.proxima.to}>{p.proxima.texto}</Link><span className="kv-doc__detalle">{p.proxima.responsable ?? 'Sin responsable'}</span></> : '—'}</td><td className="kv-mono kv-nowrap">{p.ultimoMovimiento ?? '—'}</td></>}
+              <td className="kv-pr-c-cliente">{p.cliente}</td>
+              <td className="kv-pr-c-etapa"><Etapa etapa={p.etapa} /></td>
+              <td className="kv-pr-c-expediente">{p.avance ? <Expediente p={p} sufijo="" /> : <span className="kv-pr-suave">No disponible</span>}</td>
+              <td className="kv-pr-c-situacion">{p.estado && <StatusBadge tono={p.estado.tono} variante="suave" punto>{p.estado.texto}</StatusBadge>}<Alertas p={p} corto /></td>
+              <td className="kv-pr-c-accion">{p.proxima ? <><Link to={p.proxima.to} className="kv-pr-tarea">{p.proxima.texto}</Link><Compromiso p={p} /></> : <span className="kv-pr-suave">—</span>}</td>
+              {conMovimiento && <td className="kv-pr-c-movimiento">{p.ultimoMovimiento ? fechaCorta(p.ultimoMovimiento) : <span className="kv-pr-suave">Sin registro</span>}</td>}
+              <td className="kv-pr-c-abrir"><Link to={p.to} className="kv-pr-abrir" aria-label={`Abrir ${p.folio}`}><ChevronRight size={17} aria-hidden="true" /></Link></td>
             </tr>
           ))}
         </tbody>

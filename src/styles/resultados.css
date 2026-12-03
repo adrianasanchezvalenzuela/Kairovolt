@@ -1,0 +1,1 @@
+.kv-sin-medicion { display: inline-block; padding: 2px 8px; border: 1px dashed var(--kv-borde); border-radius: 999px; color: var(--kv-texto-suave); font-size: 12px; white-space: nowrap; }

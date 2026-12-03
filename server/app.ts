@@ -36,6 +36,8 @@ import { ESTADOS_CITA, TIPOS_VISITA, type EstadoCita, type TipoVisita } from '..
 import { derivarSecretoPortal } from './portal/sesion';
 import { crearAccesosSupabase, crearAlmacenSupabase, crearRecepcionesSupabase } from './portal/supabase';
 import { crearIntegracion } from './integracion/fabrica';
+import { crearSolicitudesMemoria, crearSolicitudesSupabase } from './solicitudes/almacen';
+import { registrarRutasSolicitudes, rutasConsultas } from './solicitudes/rutas';
 import { limpiarError, verificarConexiones } from './integracion/verificar';
 import { listarVinculos } from './integracion/vinculos';
 import { IDS_SERVICIO } from '../src/application/conexiones';
@@ -178,6 +180,12 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
     ahora,
   });
   app.route('/api/portal', portal);
+  // ---- Solicitudes comerciales. Memoria solo con PORTAL_MODO_DEMO explícito; sin Supabase no se aceptan (nunca se finge recibirlas). ----
+  const solicitudes = {
+    almacen: config.portalDemo === true ? crearSolicitudesMemoria() : sb ? crearSolicitudesSupabase(sb) : null,
+    cli, permitirOportunidades: config.permitirOportunidades === true, ahora,
+  };
+  app.route('/api/consultas', rutasConsultas(solicitudes, { cabecera: CABECERA_CSRF, valor: VALOR_CSRF }));
   if (demoLocal) {
     const almacenes = navegador?.almacenes ?? crearAlmacenesDemo(ahora);
     const recepcionesDemo = almacenes.recepciones;
@@ -389,6 +397,9 @@ export function crearApp(config: ConfigServidor, fetchFn: FetchFn = fetch, ahora
     if (!sb) return c.json({ error: 'supabase_no_configurado' }, 503);
     await next();
   };
+  registrarRutasSolicitudes(app, solicitudes, exigir('gestionar_portal'), async (c, referencia, accion) => {
+    if (sb) await registrarEvento(sb, (c as Context<Env>).get('actor'), { entidad: 'solicitud_comercial', folio: null, accion, detalles: { referencia } });
+  });
   app.use('/api/admin/zoho/*', exigir('descubrir_zoho'), zohoRequerido);
   app.use('/api/admin/kv/*', exigir('ver_datos'), zohoRequerido);
   app.use('/api/admin/sync/*', exigir('sincronizar_zoho'), zohoRequerido);

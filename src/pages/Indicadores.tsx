@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom';
 import { resumirCartera } from '@/application/cartera';
-import { distribucionPorEtapa } from '@/application/panel';
+import { distribucionPorEtapa, estaActivo } from '@/application/panel';
+import { Plataforma } from '@/features/resultados/Plataforma';
+import { esRutaDemo } from '@/demo/modo';
+import { useFiltroUrl } from '@/hooks/useFiltroUrl';
+import { Tabs } from '@/components/ui/Tabs';
+import '@/styles/resultados.css';
 import { cumpleMetaPaer, META_PAER_PORCENTAJE, paerPorSemana } from '@/domain/indicadores/paer';
 import { diasEntre } from '@/domain/fechas/fechas';
 import { useCartera } from '@/hooks/useExpediente';
@@ -12,17 +17,25 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 
 const pct = (v: number | null) => (v === null ? null : `${v}%`);
 
-/** Metas e impacto esperado del proyecto KairóVolt. Son objetivos: la plataforma no los ha medido como logrados. */
+const SIN = 'Sin medición disponible';
+const SinMedicion = () => <span className="kv-sin-medicion">{SIN}</span>;
+
+/** Referencias del diagnóstico y metas del proyecto KairóVolt. Son objetivos: no son resultados alcanzados. */
 const METAS = [
-  { nombre: 'Obra terminada → energización', partida: '9 semanas', meta: '4.5 semanas', tipo: 'Meta' },
-  { nombre: 'Aceptación al primer envío', partida: 'Sin medición', meta: '90 % o más', tipo: 'Meta' },
-  { nombre: 'Consultar el avance de un trámite', partida: 'Sin medición', meta: 'Menos de 5 minutos', tipo: 'Meta' },
-  { nombre: 'Gestión administrativa', partida: '12 horas por semana', meta: '6 horas por semana', tipo: 'Meta' },
-  { nombre: 'Ahorro objetivo por obra', partida: '—', meta: '$188,100 MXN', tipo: 'Estimación' },
+  { id: 'energizacion', nombre: 'Obra terminada → energización', partida: '9 semanas', meta: '4.5 semanas', tipo: 'Meta propuesta' },
+  { id: 'aceptacion', nombre: 'Aceptación al primer ingreso', partida: '50 %', meta: '90 %', tipo: 'Meta propuesta' },
+  { id: 'gestion', nombre: 'Tiempo de gestión', partida: '12 horas por semana', meta: '6 horas por semana', tipo: 'Meta propuesta' },
+  { id: 'consulta', nombre: 'Consultar el avance de un trámite', partida: 'Sin referencia', meta: 'Menos de 5 minutos', tipo: 'Meta propuesta' },
+  { id: 'ahorro', nombre: 'Ahorro objetivo por obra', partida: 'Sin referencia', meta: '$188,100 MXN', tipo: 'Estimación económica' },
 ] as const;
+
+const AREAS = ['desempeno', 'plataforma', 'reporte'] as const;
+type Area = (typeof AREAS)[number];
 
 /** PPC, PAER, atrasos, bloqueos y tiempos, calculados con los datos de los proyectos. Un periodo sin datos se muestra «—», nunca 0 %. */
 export function Indicadores() {
+  const [area, setArea] = useFiltroUrl<Area>('area', 'desempeno', AREAS);
+  const demo = esRutaDemo();
   const { items, error, recargar, hoy } = useCartera();
   if (error) return <ErrorState titulo="No se pudieron cargar los proyectos" detalle={error} onReintentar={recargar} />;
   if (!items) return <LoadingState etiqueta="Calculando indicadores…" />;
@@ -38,17 +51,27 @@ export function Indicadores() {
     const t = i.analisis.tiempos?.entreHitos.find((x) => x.id === 'obra_a_interconexion');
     return t?.desde && t.hasta && !t.inconsistente ? [diasEntre(t.desde, t.hasta)] : [];
   });
+  const concluidos = items.filter((i) => !estaActivo(i)).length;
   const promedio = recorridos.length ? Math.round(recorridos.reduce((s, x) => s + x, 0) / recorridos.length) : null;
 
   return (
     <>
-      <PageHeader titulo="Indicadores" meta={<>Calculados al <span className="kv-mono">{hoy}</span> con los datos de los proyectos.</>} />
+      <PageHeader titulo="Resultados e impacto" meta={<>Calculados al <span className="kv-mono">{hoy}</span> {demo ? 'con datos ficticios de demostración.' : 'con los datos de los proyectos.'}</>} />
+      <Tabs etiqueta="Áreas de resultados" activa={area} onCambiar={(v) => setArea(v as Area)}
+        tabs={[{ id: 'desempeno', etiqueta: 'Desempeño operativo' }, { id: 'plataforma', etiqueta: 'Evaluación de la plataforma' }, { id: 'reporte', etiqueta: 'Reporte ejecutivo' }]}>
+      {area === 'plataforma' && <Plataforma />}
+      {area === 'desempeno' && <>
       <KPIGrid etiqueta="Indicadores de la cartera">
         <KPI etiqueta="PPC acumulado" valor={pct(r.ppc.porcentaje)} detalle={`${r.ppc.cumplidas} de ${r.ppc.planeadas} actividades terminadas a tiempo`} />
         <KPI etiqueta="PAER acumulado" tono={meta === false ? 'alerta' : 'ok'} valor={pct(r.paer.porcentaje)} detalle={`${r.paer.completadas} de ${r.paer.total} acciones · ${meta === null ? 'sin acciones' : meta ? 'cumple la meta' : 'no cumple la meta'}`} />
         <KPI etiqueta="Actividades atrasadas" tono={r.actividadesAtrasadas > 0 ? 'alerta' : 'ok'} valor={String(r.actividadesAtrasadas)} />
         <KPI etiqueta="Proyectos con bloqueantes" tono={r.conBloqueantes > 0 ? 'error' : 'ok'} valor={String(r.conBloqueantes)} detalle={`${r.bloqueantesTotales} validaciones`} />
         <KPI etiqueta="Obra → interconexión" tono="info" valor={promedio === null ? null : `${promedio} d`} detalle={recorridos.length ? `Promedio de ${recorridos.length} recorrido(s) completo(s)` : 'Sin recorridos completos'} />
+        <KPI etiqueta="Proyectos concluidos" valor={String(concluidos)} detalle={`De ${items.length}`} />
+      </KPIGrid>
+      <KPIGrid etiqueta="Indicadores sin medición">
+        <KPI etiqueta="Reingresos a CFE" valor={SIN} detalle="La fuente no registra reingresos" />
+        <KPI etiqueta="Aceptación al primer ingreso" valor={SIN} detalle="No se registra el resultado de cada ingreso" />
       </KPIGrid>
       <details className="kv-grupo" style={{ marginTop: 12 }}>
         <summary>Cómo se calculan</summary>
@@ -103,13 +126,30 @@ export function Indicadores() {
         </div>}
       </ListaPaginada>
 
-      <section className="kv-seccion" aria-labelledby="metas">
-        <div className="kv-seccion__cab"><h2 id="metas">Metas e impacto esperado</h2><p>Objetivos y estimaciones del proyecto. No son resultados obtenidos.</p></div>
-        <div className="kv-tabla-scroll"><table className="kv-tabla-texto" aria-label="Metas e impacto esperado">
-          <thead><tr><th scope="col">Qué se busca</th><th scope="col">Punto de partida</th><th scope="col">Objetivo</th><th scope="col">Naturaleza</th></tr></thead>
-          <tbody>{METAS.map((m) => <tr key={m.nombre}><td>{m.nombre}</td><td>{m.partida}</td><td><strong>{m.meta}</strong></td><td><StatusBadge tono="neutro">{m.tipo}</StatusBadge></td></tr>)}</tbody>
-        </table></div>
-      </section>
+      </>}
+      {area === 'reporte' && <>
+        <p className="kv-aviso-fijo">Resumen para dirección. La línea base viene del diagnóstico, la meta es una propuesta y solo la columna «Resultado medido» sale de registros{demo ? ' (aquí, ficticios)' : ''}. No se exporta todavía: el PDF disponible es el de Solicitudes comerciales.</p>
+        <section className="kv-seccion" aria-labelledby="metas">
+          <div className="kv-seccion__cab"><h2 id="metas">Metas e impacto esperado</h2></div>
+          <div className="kv-tabla-scroll"><table className="kv-tabla-texto" aria-label="Metas e impacto esperado">
+            <thead><tr><th scope="col">Qué se busca</th><th scope="col">Línea base del diagnóstico</th><th scope="col">Meta</th><th scope="col">Resultado medido</th><th scope="col">Naturaleza de la meta</th></tr></thead>
+            <tbody>{METAS.map((m) => <tr key={m.nombre}><td>{m.nombre}</td><td>{m.partida}</td><td><strong>{m.meta}</strong></td>
+              <td>{m.id === 'energizacion' && promedio !== null ? <>{(promedio / 7).toFixed(1)} semanas <span className="kv-suave">({recorridos.length} recorrido(s){demo ? ', dato demostrativo' : ''})</span></> : <SinMedicion />}</td>
+              <td><StatusBadge tono="neutro">{m.tipo}</StatusBadge></td></tr>)}</tbody>
+          </table></div>
+        </section>
+        <section className="kv-seccion" aria-labelledby="ejecutivo">
+          <div className="kv-seccion__cab"><h2 id="ejecutivo">Situación de la cartera</h2><p>{demo ? 'Datos demostrativos.' : 'A la fecha de consulta.'}</p></div>
+          <dl className="kv-dato">
+            <dt>Proyectos</dt><dd>{items.length - concluidos} activos · {concluidos} concluidos</dd>
+            <dt>PPC acumulado</dt><dd>{pct(r.ppc.porcentaje) ?? SIN}</dd>
+            <dt>PAER acumulado</dt><dd>{pct(r.paer.porcentaje) ?? SIN}</dd>
+            <dt>Actividades atrasadas</dt><dd>{r.actividadesAtrasadas}</dd>
+            <dt>Proyectos con bloqueantes</dt><dd>{r.conBloqueantes}</dd>
+          </dl>
+        </section>
+      </>}
+      </Tabs>
     </>
   );
 }

@@ -142,6 +142,13 @@ export const accionesConsulta = {
       cita: estado === 'asesoria_programada' && c.cita ? { ...c.cita, estado: 'confirmada' } : c.cita,
       historial: [...c.historial, ...(textos[estado] ? [msg('idc', textos[estado]!, estado === 'info_solicitada' ? 'correo' : 'portal')] : [])] }));
   },
+  asignarIdc(id: string, nombre: string) { mutar(id, (c) => ({ ...c, responsable: { nombre, rol: 'IDC (ficticio)' } })); },
+  /** IDC agenda la asesoría sobre la misma cita de la consulta (no hay una segunda agenda). */
+  agendarIdc(id: string, tipo: TipoAsesoria, fecha: string, hora: string) {
+    mutar(id, (c) => ({ ...c, estado: 'asesoria_programada', responsable: c.responsable ?? { nombre: GESTOR.nombre, rol: GESTOR.rol },
+      cita: { id: 'ASE-' + uid().toUpperCase(), tipo, fecha, hora, estado: 'confirmada', creadaEn: ahora() },
+      historial: [...c.historial, msg('idc', `IDC agendó una asesoría ${tipo} para el ${fecha} a las ${hora}.`)] }));
+  },
   /** Mensaje libre del equipo IDC: el cliente lo ve en su seguimiento. */
   responderIdc(id: string, texto: string) {
     mutar(id, (c) => ({ ...c, estado: c.estado === 'recibida' ? 'en_revision' : c.estado, responsable: c.responsable ?? { nombre: GESTOR.nombre, rol: GESTOR.rol }, historial: [...c.historial, msg('idc', texto)] }));

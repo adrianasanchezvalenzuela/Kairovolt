@@ -15,6 +15,9 @@ import {
   accederSeguimiento, accionesConsulta, borradorVacio, leerConsulta, MAX_ARCHIVO, ORDEN_ESTADOS, quitarArchivo, registrarArchivo, tamanoLegible, TEXTO_ESTADO, TIPOS_ARCHIVO,
   URL_ADJUNTO, useConsultas, type AdjuntoRef, type BorradorConsulta, type CategoriaAdjunto, type ConsultaPreliminar, type EstadoConsulta, type MotivoConsulta, type TipoAsesoria,
 } from '@/demo/consulta-demo';
+import { cerrarEnvioDemo, enviarConsultaReal, registrarEventoFormulario, ultimaConfirmacion } from '@/hooks/consulta-publica';
+import { validarConsulta } from '@/domain/solicitudes/solicitud';
+import { EncuestaConsulta } from './Encuesta';
 
 const fechaLarga = (iso: string) => new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Hermosillo' }).format(new Date(iso.length === 10 ? iso + 'T12:00:00-07:00' : iso));
 const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Hermosillo' }).format(new Date(iso));
@@ -27,7 +30,7 @@ export function ConsultaLayout() {
     <header className="kv-co__barra"><MarcaPortal />
       {demo ? <NavegacionDemos /> : <a href="/" className="kv-co-inicio" onClick={(e) => { if (!confirmarSalida()) e.preventDefault(); }}>Volver al inicio</a>}</header>
     <main className="kv-co__contenido" id="contenido"><Outlet /></main>
-    <footer className="kv-co__pie">Demostración con datos ficticios. No se envía información real ni se crea un folio formal.</footer>
+    <footer className="kv-co__pie">{esRutaDemo() ? 'Demostración con datos ficticios. No se envía información real ni se crea un folio formal.' : 'La consulta es una conversación inicial: no es un trámite ni genera un folio de proyecto.'}</footer>
   </div>;
 }
 
@@ -124,7 +127,11 @@ export function ConsultaAsistente() {
   const [ejemplo, setEjemplo] = useState(enModoDemo);
   const base = useRef(JSON.stringify({ ...b, adjuntos: [] }));
   const [intento, setIntento] = useState(false);
-  const set = <K extends keyof BorradorConsulta>(k: K, v: BorradorConsulta[K]) => setB((x) => ({ ...x, [k]: v }));
+  const demo = enModoDemo();
+  const [enviando, setEnviando] = useState(false);
+  const [fallo, setFallo] = useState('');
+  const set = <K extends keyof BorradorConsulta>(k: K, v: BorradorConsulta[K]) => { registrarEventoFormulario('inicio'); setB((x) => ({ ...x, [k]: v })); };
+  useEffect(() => { registrarEventoFormulario('visita'); }, []);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [paso]);
   useEffect(() => { marcarFormularioSucio(JSON.stringify({ ...b, adjuntos: [] }) !== base.current || b.adjuntos.length > 0); }, [b]);
   useEffect(() => () => marcarFormularioSucio(false), []);
@@ -137,7 +144,19 @@ export function ConsultaAsistente() {
     !b.nombre.trim() ? 'Escribe tu nombre.' : !correoOk ? 'Escribe un correo válido.' : !b.consentimientoContacto ? 'Necesitamos tu consentimiento para contactarte.' : '',
   ], [b, correoOk]);
 
-  function siguiente() { setIntento(true); if (errores[paso]) return; setIntento(false); if (paso < 3) setPaso(paso + 1); else { accionesConsulta.enviar(b); marcarFormularioSucio(false); navegar('/portal/consulta/enviada'); } }
+  const terminar = () => { marcarFormularioSucio(false); navegar('/portal/consulta/enviada'); };
+  async function siguiente() {
+    setIntento(true); if (errores[paso] || enviando) return; setIntento(false); setFallo('');
+    registrarEventoFormulario('inicio'); registrarEventoFormulario('paso', paso);
+    if (paso < 3) { setPaso(paso + 1); return; }
+    if (demo) { accionesConsulta.enviar(b); cerrarEnvioDemo(); terminar(); return; }
+    const kw = Number(b.potencia.replace(',', '.'));
+    const datos = validarConsulta({ ...b, potenciaKw: Number.isFinite(kw) && kw > 0 && kw <= 100_000 ? kw : null, adjuntos: [] });
+    if (!datos) { setFallo('Revisa tus datos: alguno es demasiado largo o no tiene un formato válido.'); return; }
+    setEnviando(true);
+    try { await enviarConsultaReal(datos); terminar(); }
+    catch (e) { setFallo(e instanceof Error ? e.message : 'No se pudo enviar tu consulta.'); setEnviando(false); }
+  }
   const err = intento && errores[paso];
 
   return <div className="kv-co-asistente">
@@ -153,24 +172,25 @@ export function ConsultaAsistente() {
 
     {paso === 1 && <section className="kv-co-paso"><h1>Conozcamos tu instalación</h1><p className="kv-co-sub">Lo que no sepas, déjalo en blanco: IDC te ayuda a completarlo.</p>
       <fieldset className="kv-co-campo"><legend>Tipo de inmueble</legend><div className="kv-co-chips4">{INMUEBLES.map((i) => <button key={i.id} type="button" role="radio" aria-checked={b.tipoInmueble === i.id} className={'kv-co-mini' + (b.tipoInmueble === i.id ? ' on' : '')} onClick={() => set('tipoInmueble', i.id)}><i.Icono size={22} aria-hidden="true" />{i.t}</button>)}</div></fieldset>
-      <label className="kv-co-campo">Ciudad o ubicación aproximada<input value={b.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Ej. Hermosillo, Sonora" autoComplete="address-level2" /></label>
+      <label className="kv-co-campo">Ciudad o ubicación aproximada<input value={b.ubicacion} maxLength={160} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Ej. Hermosillo, Sonora" autoComplete="address-level2" /></label>
       <label className="kv-co-campo">Potencia estimada en kW <span>(opcional)</span><input value={b.potencia} inputMode="decimal" onChange={(e) => set('potencia', e.target.value)} placeholder="Ej. 40" /></label>
       <Ayuda titulo="¿No conozco la potencia?">Es normal. La potencia suele aparecer en la cotización de tus paneles. Si no la tienes, déjala vacía y te orientamos.</Ayuda>
       <fieldset className="kv-co-campo"><legend>Nivel de tensión</legend><div className="kv-co-chips3">{([['baja', 'Baja tensión'], ['media', 'Media tensión'], ['no_se', 'No lo sé']] as const).map(([id, t]) => <button key={id} type="button" role="radio" aria-checked={b.nivelTension === id} className={'kv-co-mini kv-co-mini--txt' + (b.nivelTension === id ? ' on' : '')} onClick={() => set('nivelTension', id)}>{t}</button>)}</div></fieldset>
       <Ayuda titulo="¿Qué es el nivel de tensión?">Describe cómo recibe electricidad tu inmueble. Si no estás seguro, elige «No lo sé»: no necesitas saberlo para continuar y IDC lo revisa contigo.</Ayuda>
-      <label className="kv-co-campo">Cuéntanos brevemente tu proyecto <span>(opcional)</span><textarea rows={3} value={b.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Ej. Tengo una nave y quiero saber cómo conectar mis paneles." /></label></section>}
+      <label className="kv-co-campo">Cuéntanos brevemente tu proyecto <span>(opcional)</span><textarea rows={3} maxLength={1500} value={b.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Ej. Tengo una nave y quiero saber cómo conectar mis paneles." /></label></section>}
 
     {paso === 2 && <section className="kv-co-paso"><h1>¿En qué etapa te encuentras?</h1><p className="kv-co-sub">Así sabemos cómo acompañarte mejor.</p>
       <div className="kv-co-etapas" role="radiogroup" aria-label="Etapa del proyecto">{ETAPAS.map((e) => <button key={e.id} type="button" role="radio" aria-checked={b.etapa === e.id} className={'kv-co-opcion kv-co-opcion--fila' + (b.etapa === e.id ? ' on' : '')} onClick={() => set('etapa', e.id)}><strong>{e.t}</strong><small>{e.s}</small></button>)}</div>
-      <section className="kv-co-adjuntos"><h2>Adjuntar información <span>(opcional)</span></h2>
+      {demo ? <section className="kv-co-adjuntos"><h2>Adjuntar información <span>(opcional)</span></h2>
         <p className="kv-co-sub">Si tienes alguno de estos archivos, nos ayuda a orientarte. En esta etapa no pedimos identificaciones, constancia fiscal ni documentos legales. Los archivos se quedan solo en tu navegador durante la demostración.</p>
-        {ADJUNTOS_CAT.map((c) => <Adjuntos key={c.id} categoria={c.id} titulo={c.t} Icono={c.Icono} valor={b.adjuntos} onCambio={(a) => set('adjuntos', a)} />)}</section></section>}
+        {ADJUNTOS_CAT.map((c) => <Adjuntos key={c.id} categoria={c.id} titulo={c.t} Icono={c.Icono} valor={b.adjuntos} onCambio={(a) => set('adjuntos', a)} />)}</section>
+        : <p className="kv-co-nota"><Info size={15} aria-hidden="true" /> Por ahora esta consulta no recibe archivos. Si tienes tu recibo de CFE o una cotización, IDC te los pedirá al contactarte.</p>}</section>}
 
     {paso === 3 && <section className="kv-co-paso"><h1>Hablemos de tu proyecto</h1><p className="kv-co-sub">Solo usaremos estos datos para orientarte.</p>
       <div className="kv-co-dos">
-        <label className="kv-co-campo">Nombre completo<input value={b.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" /></label>
-        <label className="kv-co-campo">Correo electrónico<input type="email" value={b.correo} onChange={(e) => set('correo', e.target.value)} autoComplete="email" /></label>
-        <label className="kv-co-campo">Teléfono o WhatsApp <span>(opcional)</span><input type="tel" value={b.telefono} onChange={(e) => set('telefono', e.target.value)} autoComplete="tel" /></label>
+        <label className="kv-co-campo">Nombre completo<input value={b.nombre} maxLength={120} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" /></label>
+        <label className="kv-co-campo">Correo electrónico<input type="email" value={b.correo} maxLength={254} onChange={(e) => set('correo', e.target.value)} autoComplete="email" /></label>
+        <label className="kv-co-campo">Teléfono o WhatsApp <span>(opcional)</span><input type="tel" value={b.telefono} maxLength={40} onChange={(e) => set('telefono', e.target.value)} autoComplete="tel" /></label>
         <label className="kv-co-campo">Horario preferido<select value={b.horarioContacto} onChange={(e) => set('horarioContacto', e.target.value)}>{HORARIOS.map((h) => <option key={h}>{h}</option>)}</select></label></div>
       <fieldset className="kv-co-campo"><legend>¿Cómo prefieres que te contactemos?</legend><div className="kv-co-chips3">{([['correo', 'Correo', Mail], ['telefono', 'Llamada', Phone], ['whatsapp', 'WhatsApp', MessageCircle]] as const).map(([id, t, I]) => <button key={id} type="button" role="radio" aria-checked={b.medioContacto === id} className={'kv-co-mini kv-co-mini--txt' + (b.medioContacto === id ? ' on' : '')} onClick={() => set('medioContacto', id)}><I size={17} aria-hidden="true" /> {t}</button>)}</div></fieldset>
       <section className="kv-co-resumen" aria-label="Resumen de tu consulta"><h2>Resumen <span>(puedes editarlo)</span></h2>
@@ -178,32 +198,56 @@ export function ConsultaAsistente() {
           <dt>Motivo</dt><dd>{MOTIVOS.find((m) => m.id === b.motivo)?.titulo}<button type="button" onClick={() => setPaso(0)}>Editar</button></dd>
           <dt>Inmueble</dt><dd>{INMUEBLES.find((i) => i.id === b.tipoInmueble)?.t} · {b.ubicacion}{b.potencia ? ` · ${b.potencia} kW` : ''} · {b.nivelTension === 'no_se' ? 'tensión: no lo sé' : b.nivelTension === 'baja' ? 'baja tensión' : 'media tensión'}<button type="button" onClick={() => setPaso(1)}>Editar</button></dd>
           <dt>Etapa</dt><dd>{ETAPAS.find((e) => e.id === b.etapa)?.t}<button type="button" onClick={() => setPaso(2)}>Editar</button></dd>
-          <dt>Archivos</dt><dd>{b.adjuntos.length ? `${b.adjuntos.length} adjunto(s)` : 'Ninguno'}<button type="button" onClick={() => setPaso(2)}>Editar</button></dd></dl></section>
-      <label className="kv-co-consent"><input type="checkbox" checked={b.consentimientoContacto} onChange={(e) => set('consentimientoContacto', e.target.checked)} /><span>Acepto que el equipo de IDC me contacte para orientarme sobre mi proyecto. <small>(En esta demostración no se envía nada real.)</small></span></label></section>}
+          {demo && <><dt>Archivos</dt><dd>{b.adjuntos.length ? `${b.adjuntos.length} adjunto(s)` : 'Ninguno'}<button type="button" onClick={() => setPaso(2)}>Editar</button></dd></>}</dl></section>
+      <label className="kv-co-consent"><input type="checkbox" checked={b.consentimientoContacto} onChange={(e) => set('consentimientoContacto', e.target.checked)} /><span>Acepto que el equipo de IDC me contacte para orientarme sobre mi proyecto. {demo && <small>(En esta demostración no se envía nada real.)</small>}</span></label></section>}
 
-    {err && <p className="kv-co-error" role="alert">{err}</p>}
+    {(err || fallo) && <p className="kv-co-error" role="alert">{err || fallo}</p>}
     <div className="kv-co-nav">
       <button type="button" className="kvp-boton kvp-boton--suave" disabled={paso === 0} onClick={() => setPaso(paso - 1)}><ArrowLeft size={16} aria-hidden="true" /> Anterior</button>
-      <button type="button" className="kvp-boton kvp-boton--grande" onClick={siguiente}>{paso === 3 ? <>Enviar mi consulta <Send size={17} aria-hidden="true" /></> : <>Siguiente <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
+      <button type="button" className="kvp-boton kvp-boton--grande" disabled={enviando} onClick={() => void siguiente()}>{enviando ? 'Enviando…' : paso === 3 ? <>Enviar mi consulta <Send size={17} aria-hidden="true" /></> : <>Siguiente <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
   </div>;
 }
 
 // ───────────────────────── Confirmación ─────────────────────────
 export function ConsultaEnviada() {
+  return esRutaDemo() ? <EnviadaDemo /> : <EnviadaReal />;
+}
+
+const RECORRIDO = ['Consulta recibida', 'Revisión inicial de IDC', 'Contacto y orientación', 'Inicio del proyecto, si procede'];
+const Recorrido = () => <ol className="kv-co-recorrido">{RECORRIDO.map((r, i) => <li key={r} data-hecho={i === 0 || undefined}><span>{i === 0 ? <Check size={15} aria-hidden="true" /> : i + 1}</span>{r}</li>)}</ol>;
+
+/** Confirmación real: solo afirma lo que ocurrió (la consulta quedó registrada). No hay correos ni seguimiento en línea. */
+function EnviadaReal() {
+  const navegar = useNavigate();
+  const [c] = useState(ultimaConfirmacion);
+  useEffect(() => { if (!c) navegar('/portal/consulta', { replace: true }); }, [c, navegar]);
+  if (!c) return null;
+  return <div className="kv-co-exito">
+    <section className="kv-co-hero kv-co-hero--exito"><div className="kv-co-hero__texto"><span className="kv-co-etiqueta">Consulta enviada</span>
+      <h1>¡Tu proyecto comienza aquí!</h1><p>Registramos tu consulta. El equipo de IDC la revisará y te contactará por el medio que elegiste.</p>
+      <div className="kv-co-ref"><span>Referencia preliminar</span><strong className="kv-mono">{c.referencia}</strong><small>Guárdala. No es un folio de proyecto.</small></div></div>
+      <IlusExito className="kv-co-hero__ilus" /></section>
+    <Recorrido />
+    {c.codigo && <EncuestaConsulta confirmacion={c} />}
+    <div className="kv-co-acciones"><a className="kvp-boton kvp-boton--grande" href="/">Volver al inicio <ArrowRight size={17} aria-hidden="true" /></a></div>
+  </div>;
+}
+
+function EnviadaDemo() {
   const { consultas, ultimo } = useConsultas();
   const navegar = useNavigate();
   const c = ultimo ? consultas[ultimo] : undefined;
   useEffect(() => { if (!c) navegar('/portal/consulta', { replace: true }); }, [c, navegar]);
   if (!c) return null;
-  const recorrido = ['Consulta recibida', 'Revisión inicial de IDC', 'Contacto y orientación', 'Inicio del proyecto, si procede'];
   return <div className="kv-co-exito">
     <section className="kv-co-hero kv-co-hero--exito"><div className="kv-co-hero__texto"><span className="kv-co-etiqueta">Consulta enviada</span>
       <h1>¡Tu proyecto comienza aquí!</h1><p>Recibimos la información de tu proyecto. El equipo de IDC podrá revisar tu solicitud y orientarte sobre los siguientes pasos.</p>
       <div className="kv-co-ref"><span>Referencia preliminar</span><strong className="kv-mono">{c.idPreliminar}</strong><small>No es un folio de proyecto. Código de seguimiento de prueba: <b className="kv-mono">{c.codigoSeguimiento}</b></small></div></div>
       <IlusExito className="kv-co-hero__ilus" /></section>
-    <ol className="kv-co-recorrido">{recorrido.map((r, i) => <li key={r} data-hecho={i === 0 || undefined}><span>{i === 0 ? <Check size={15} aria-hidden="true" /> : i + 1}</span>{r}</li>)}</ol>
+    <Recorrido />
     <div className="kv-co-acciones"><Link className="kvp-boton kvp-boton--grande" to={`/portal/consulta/seguimiento?ref=${c.idPreliminar}`}>Consultar el estado de mi solicitud <ArrowRight size={17} aria-hidden="true" /></Link>
       <Link className="kvp-boton kvp-boton--suave" to={`/portal/consulta/asesoria?ref=${c.idPreliminar}`}><CalendarDays size={16} aria-hidden="true" /> Solicitar una asesoría</Link></div>
+    <EncuestaConsulta key={c.idPreliminar} confirmacion={{ referencia: c.idPreliminar, codigo: c.codigoSeguimiento }} />
     <div className="kv-co-correos">
       <article className="kv-co-mail"><header><Mail size={15} aria-hidden="true" /> Correo de confirmación <em>(simulación)</em></header><dl><dt>Para</dt><dd>{c.correo}</dd><dt>Asunto</dt><dd>Recibimos tu consulta {c.idPreliminar}</dd></dl>
         <p>Hola, {c.nombre.split(' ')[0]}:</p><p>Recibimos tu consulta. El equipo de IDC podrá revisarla y orientarte sobre los siguientes pasos. Guarda tu referencia y tu código de seguimiento de prueba.</p><p className="kv-mono">{c.idPreliminar} · {c.codigoSeguimiento}</p></article>
@@ -220,7 +264,15 @@ function Linea({ estado }: { estado: EstadoConsulta }) {
   const i = ORDEN_ESTADOS.indexOf(estado);
   return <ol className="kv-co-linea" aria-label="Estado de la consulta">{ORDEN_ESTADOS.map((e, k) => <li key={e} data-estado={k < i ? 'hecho' : k === i ? 'actual' : 'pendiente'}><span>{k < i ? <Check size={13} aria-hidden="true" /> : k + 1}</span>{TEXTO_ESTADO[e]}</li>)}</ol>;
 }
+/** El seguimiento y la asesoría en línea de consultas solo existen en la demostración. */
+function SoloDemo({ titulo }: { titulo: string }) {
+  return <div className="kv-co-acceso"><h1>{titulo}</h1><p className="kv-co-sub">Todavía no está disponible en línea. Si ya enviaste tu consulta, el equipo de IDC te contactará por el medio que elegiste.</p>
+    <a className="kvp-boton" href="/">Volver al inicio <ArrowRight size={16} aria-hidden="true" /></a></div>;
+}
 export function ConsultaSeguimiento() {
+  return esRutaDemo() ? <SeguimientoDemo /> : <SoloDemo titulo="Seguimiento de consulta" />;
+}
+function SeguimientoDemo() {
   const [params] = useSearchParams();
   const { ultimo } = useConsultas();
   const [ref, setRef] = useState(params.get('ref') ?? '');
@@ -276,6 +328,9 @@ const TIPOS: { id: TipoAsesoria; t: string; s: string; Icono: typeof Phone }[] =
   { id: 'telefonica', t: 'Asesoría telefónica', s: 'Una llamada breve.', Icono: Phone }, { id: 'virtual', t: 'Asesoría virtual', s: 'Videollamada.', Icono: Video }, { id: 'presencial', t: 'Asesoría presencial', s: 'En la oficina de IDC (ficticia).', Icono: MapPin },
 ];
 export function ConsultaAsesoria() {
+  return esRutaDemo() ? <AsesoriaDemo /> : <SoloDemo titulo="Asesoría inicial" />;
+}
+function AsesoriaDemo() {
   const [params] = useSearchParams();
   const { ultimo } = useConsultas();
   const idRef = params.get('ref') ?? ultimo ?? 'PRE-2026-000';
@@ -314,5 +369,5 @@ export function ConsultaFin() {
     <IlusExito className="kv-co-hero__ilus" /></section>
     <div className="kv-co-acciones"><Link className="kvp-boton kvp-boton--grande" to="/portal/demos">Volver a explorar los escenarios <ArrowRight size={17} aria-hidden="true" /></Link>
       <a className="kvp-boton kvp-boton--suave" href="/">Regresar al inicio empresarial</a>
-      <Link className="kvp-boton kvp-boton--suave" to="/portal-idc?tab=consultas">Conocer la perspectiva de IDC</Link></div></div>;
+      <Link className="kvp-boton kvp-boton--suave" to="/solicitudes">Conocer la perspectiva de IDC</Link></div></div>;
 }

@@ -12,10 +12,11 @@ export interface DialogoProps {
   posicion?: 'centro' | 'derecha';
   /** Mientras es `true` no se puede cerrar con Esc ni haciendo clic fuera. */
   ocupado?: boolean;
+  className?: string;
 }
 
 /** Ventana con contenido libre (formularios, vista de evidencia). Para confirmar acciones simples usa `ConfirmationModal`. */
-export function Dialogo({ abierto, titulo, onCerrar, children, pie, posicion = 'centro', ocupado = false }: DialogoProps) {
+export function Dialogo({ abierto, titulo, onCerrar, children, pie, posicion = 'centro', ocupado = false, className }: DialogoProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
 
@@ -28,7 +29,7 @@ export function Dialogo({ abierto, titulo, onCerrar, children, pie, posicion = '
 
   return (
     <dialog
-      ref={ref} className={cx('kv-dialogo', posicion === 'derecha' && 'kv-dialogo--derecha')} aria-labelledby={idTitulo}
+      ref={ref} className={cx('kv-dialogo', posicion === 'derecha' && 'kv-dialogo--derecha', className)} aria-labelledby={idTitulo}
       onCancel={(e) => { e.preventDefault(); if (!ocupado) onCerrar(); }}
       onClick={(e) => { if (e.target === e.currentTarget && !ocupado) onCerrar(); }}
     >

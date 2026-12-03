@@ -134,6 +134,8 @@ export function ProyectoDetalle() {
               </>
             )}
 
+            <p className="kv-suave">En otros módulos: <Link to={`/interconexion?folio=${encodeURIComponent(proyecto.folio)}`}>Interconexión CFE</Link> · <Link to={`/cronograma?folio=${encodeURIComponent(proyecto.folio)}`}>Cronograma general</Link> · <Link to={`/atencion-cliente?tab=clientes&q=${encodeURIComponent(proyecto.folio)}`}>Atención al cliente</Link></p>
+
             <EstadoPortalProyecto folio={proyecto.folio} />
 
             <h2>Stage-Gate</h2>

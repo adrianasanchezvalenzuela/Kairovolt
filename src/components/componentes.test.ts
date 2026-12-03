@@ -250,7 +250,7 @@ describe('proyectos', () => {
     const s = enRuta(h(ProjectCard, { proyecto: base }));
     expect(s).toContain('href="/proyectos/a"');
     expect(s).toContain('7/12 obligatorios');
-    expect(s).toContain('1 vencidas');
+    expect(s).toContain('1 vencida');
     expect(s).toContain('KV-2026-001');
   });
   it('un expediente que la fuente no trae dice «no disponible», no 0 %', () => {

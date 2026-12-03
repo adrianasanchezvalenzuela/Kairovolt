@@ -8,18 +8,17 @@ import { Acceso } from '@/pages/Acceso';
 import { BandejaIDC } from '@/pages/BandejaIDC';
 import { Cuenta } from '@/pages/Cuenta';
 import { Restablecer } from '@/pages/Restablecer';
-import { Usuarios } from '@/pages/Usuarios';
 import { Cronograma } from '@/pages/Cronograma';
 import { Dashboard } from '@/pages/Dashboard';
 import { Documentos } from '@/pages/Documentos';
 import { Indicadores } from '@/pages/Indicadores';
-import { Integraciones } from '@/pages/Integraciones';
 import { Proyectos } from '@/pages/Proyectos';
-import { SeguimientoCfe } from '@/pages/SeguimientoCfe';
-import { Validaciones } from '@/pages/Validaciones';
+import { InterconexionCfe } from '@/pages/InterconexionCfe';
+import { Solicitudes } from '@/pages/Solicitudes';
 import { ProyectoDetalle } from '@/pages/ProyectoDetalle';
 import { PortalProveedor, useVistaPortal } from '@/hooks/PortalContexto';
 import { esTramiteDemo } from '@/data/demos-portal';
+import { FOLIO_DEMO_PREPARACION } from '@/demo/expediente-demo';
 import { PortalAcceso } from '@/pages/portal/PortalAcceso';
 import { ConsultaAsesoria, ConsultaAsistente, ConsultaEnviada, ConsultaFin, ConsultaLayout, ConsultaSeguimiento } from '@/pages/portal/consulta/Consulta';
 import { Landing } from '@/pages/portal/landing/Landing';
@@ -48,16 +47,40 @@ const Configuracion = lazy(() => import('@/pages/Configuracion').then((m) => ({ 
 const PortalDemos = lazy(() => import('@/pages/portal/PortalDemos').then((m) => ({ default: m.PortalDemos })));
 const PortalRevisionDemo = lazy(() => import('@/pages/portal/PortalRevisionDemo').then((m) => ({ default: m.PortalRevisionDemo })));
 
-/** Enlace anterior a la vista de revisión: ahora es una sección del panel (solo en demostración). */
+/** Una dirección anterior abre su pantalla actual sin perder filtros ni enlaces profundos. */
+function Anterior({ ruta }: { ruta: (p: URLSearchParams) => string }) {
+  const { search, hash } = useLocation();
+  const p = new URLSearchParams(search);
+  const pathname = ruta(p);
+  const q = p.toString();
+  return <Navigate to={{ pathname, search: q ? `?${q}` : '', hash }} replace />;
+}
+
+/** Enlace anterior a la vista de revisión: ahora está en Documentos (solo en demostración). */
 function EnlaceIdcAnterior() {
   const { folio } = useParams();
-  return <Navigate to={'/portal-idc?tab=revision' + (folio ? '&folio=' + folio : '')} replace />;
+  return <Navigate to={'/documentos?vista=revision&folio=' + (folio ?? FOLIO_DEMO_PREPARACION)} replace />;
 }
 
 function EntradaAdmin() {
   const { '*': resto } = useParams();
   const { search } = useLocation();
   return <Navigate to={{ pathname: '/' + (resto || 'panel'), search }} replace />;
+}
+
+/** Las pestañas de la antigua «Gestión del portal» se repartieron según quién resuelve cada proceso. */
+function rutaDePortalIdc(p: URLSearchParams): string {
+  const tab = p.get('tab') ?? (p.get('folio') ? 'revision' : null);
+  p.delete('tab');
+  // En demostración la mesa de revisión abre un expediente; sin folio, el de preparación (como antes).
+  if (tab === 'revision') { p.set('vista', 'revision'); if (esRutaDemo() && !p.get('folio')) p.set('folio', FOLIO_DEMO_PREPARACION); return '/documentos'; }
+  if (tab === 'seguimiento') { p.set('seccion', 'avances'); return '/interconexion'; }
+  if (tab === 'consultas') return '/solicitudes';
+  if (tab === 'agenda' || tab === 'solicitudes') p.set('tab', 'agenda');
+  else if (tab === 'disponibilidad') { p.set('tab', 'agenda'); p.set('agenda', 'disponibilidad'); }
+  else if (tab === 'comunicacion') p.set('tab', 'avisos');
+  else if (tab === 'atencion') p.set('tab', 'solicitudes');
+  return '/atencion-cliente';
 }
 
 /** La landing pública vive fuera de /demo: volver a ella recarga la app ya sin el backend de demostración. */
@@ -87,18 +110,22 @@ export function App() {
           <Route path="panel" element={<Dashboard />} />
           {/* /admin (real) y /demo/admin (demostración) son las entradas con nombre al panel. */}
           <Route path="admin/*" element={<EntradaAdmin />} />
+          <Route path="solicitudes" element={<Solicitudes />} />
           <Route path="proyectos" element={<Proyectos />} />
           <Route path="documentos" element={<Documentos />} />
-          <Route path="validaciones" element={<Validaciones />} />
+          <Route path="validaciones" element={<Anterior ruta={(p) => { p.set('vista', 'readycheck'); return '/documentos'; }} />} />
           <Route path="bandeja" element={<BandejaIDC />} />
-          <Route path="portal-idc" element={<PortalIdcInterno />} />
+          <Route path="atencion-cliente" element={<PortalIdcInterno />} />
+          <Route path="portal-idc" element={<Anterior ruta={rutaDePortalIdc} />} />
           <Route path="cronograma" element={<Cronograma />} />
-          <Route path="seguimiento-cfe" element={<SeguimientoCfe />} />
-          <Route path="indicadores" element={<Indicadores />} />
-          <Route path="integraciones" element={<Integraciones />} />
+          <Route path="interconexion" element={<InterconexionCfe />} />
+          <Route path="seguimiento-cfe" element={<Anterior ruta={() => '/interconexion'} />} />
+          <Route path="resultados" element={<Indicadores />} />
+          <Route path="indicadores" element={<Anterior ruta={() => '/resultados'} />} />
+          <Route path="integraciones" element={<Anterior ruta={(p) => { p.set('seccion', 'integraciones'); return '/configuracion'; }} />} />
           <Route path="configuracion" element={<Suspense fallback={<CargaPortal etiqueta="Abriendo configuración…" />}><Configuracion /></Suspense>} />
           <Route path="acceso" element={<Acceso />} />
-          <Route path="usuarios" element={<Usuarios />} />
+          <Route path="usuarios" element={<Anterior ruta={(p) => { p.set('seccion', 'cuentas'); return '/configuracion'; }} />} />
           <Route path="cuenta" element={<Cuenta />} />
           {Componentes && <Route path="componentes" element={<Suspense fallback={null}><Componentes /></Suspense>} />}
           <Route path="restablecer" element={<Restablecer />} />

@@ -5,7 +5,10 @@
 import { useEffect, useState } from 'react';
 import { fechaHoyHermosillo, ESTADOS_CITA_ACTIVOS, type CitaPortal } from '@/domain/citas/cita';
 import { leerExpedienteDemo, DOCUMENTOS_DEMO, FOLIOS_DEMO_DOCUMENTAL, definicion } from '@/demo/expediente-demo';
-import { useConsultas } from '@/demo/consulta-demo';
+import { useSolicitudesDemo } from '@/demo/solicitudes-demo';
+import { consultarSolicitudes } from '@/hooks/useSolicitudes';
+import { PENDIENTES } from '@/domain/solicitudes/metricas';
+import type { Solicitud } from '@/domain/solicitudes/solicitud';
 import { esRutaDemo } from '@/demo/modo';
 
 export interface DocumentoRecibido { id: string; folio: string; documento: string; fecha: string; pendiente: boolean }
@@ -23,9 +26,20 @@ function recibidosDemo(): DocumentoRecibido[] {
   }).sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
+const consultasAbiertas = (s: readonly Solicitud[]): ConsultaNueva[] => s.filter((x) => x.estado !== 'cerrada' && x.estado !== 'convertida')
+  .map((x) => ({ id: x.referencia, nombre: x.nombre, fecha: x.creadaEn, esperaIdc: PENDIENTES.includes(x.estado) }))
+  .sort((a, b) => b.fecha.localeCompare(a.fecha));
+
 export function useActividadPortal(puedeGestionar: boolean) {
   const demo = esRutaDemo();
-  const { consultas } = useConsultas();
+  const { solicitudes } = useSolicitudesDemo();
+  const [consultasReales, setConsultasReales] = useState<Fuente<ConsultaNueva>>(null);
+  useEffect(() => {
+    if (demo) return;
+    const control = new AbortController();
+    void consultarSolicitudes(control.signal).then((r) => { if (!control.signal.aborted) setConsultasReales(r.ok ? consultasAbiertas(r.datos.solicitudes) : { nota: `${r.fallo.titulo}. ${r.fallo.detalle}`.trim() }); });
+    return () => control.abort();
+  }, [demo]);
   const [citas, setCitas] = useState<Fuente<CitaPortal>>(null);
   const [recibidos, setRecibidos] = useState<Fuente<DocumentoRecibido>>(null);
 
@@ -50,11 +64,5 @@ export function useActividadPortal(puedeGestionar: boolean) {
     return () => { vigente = false; };
   }, [demo, puedeGestionar]);
 
-  const nuevas: Fuente<ConsultaNueva> = demo
-    ? Object.values(consultas).filter((c) => c.estado !== 'cerrada' && c.estado !== 'proyecto_formalizado')
-      .map((c) => ({ id: c.idPreliminar, nombre: c.nombre, fecha: c.fechaSolicitud, esperaIdc: c.estado === 'recibida' || c.estado === 'en_revision' || c.estado === 'asesoria_programada' }))
-      .sort((a, b) => b.fecha.localeCompare(a.fecha))
-    : { nota: 'Las consultas de proyectos nuevos aún no tienen almacenamiento real: pendiente de conexión.' };
-
-  return { citas, recibidos, consultas: nuevas };
+  return { citas, recibidos, consultas: demo ? consultasAbiertas(solicitudes) : consultasReales };
 }

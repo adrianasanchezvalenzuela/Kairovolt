@@ -39,6 +39,13 @@ describe('cronología CFE', () => {
       for (const t of tiemposPorParte(pasos)) expect(t.dias).toBeGreaterThan(0);
     }
   });
+  it('los pasos que la fuente no registra quedan sin información y no reparten tiempos', () => {
+    for (const i of items) {
+      const sinFuente = cronologiaCfe(i.proyecto, hoy).filter((p) => p.id === 'respuesta' || p.id === 'medidor');
+      expect(sinFuente).toHaveLength(2);
+      for (const p of sinFuente) expect(p).toMatchObject({ estado: 'sin_dato', fecha: null, naturales: null, enCurso: false });
+    }
+  });
   it('sin responsable escrito no atribuye el tiempo', () => {
     expect(parteDe(null)).toBe('Sin evidencia');
     expect(parteDe('CFE')).toBe('CFE');

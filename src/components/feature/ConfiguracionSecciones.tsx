@@ -18,7 +18,7 @@ export function Equipo({ puedeGestionar }: { puedeGestionar: boolean }) {
   return (
     <>
       <Modalidad editable={puedeGestionar} nota={puedeGestionar ? 'Las altas, bajas y cambios de rol se hacen en Usuarios.' : 'Solo un administrador gestiona usuarios.'} />
-      {puedeGestionar && <p><Link to="/usuarios" className="kv-btn kv-btn--secundario kv-btn--sm">Gestionar usuarios</Link></p>}
+      {puedeGestionar && <p><Link to="/configuracion?seccion=cuentas" className="kv-btn kv-btn--secundario kv-btn--sm">Gestionar usuarios</Link></p>}
       <div className="kv-tabla-scroll"><table className="kv-tabla-texto" aria-label="Roles del equipo IDC">
         <thead><tr><th scope="col">Rol</th><th scope="col">Alcance</th></tr></thead>
         <tbody>{ROLES_USUARIO.map((r) => <tr key={r.valor}><th scope="row">{r.etiqueta}</th><td>{r.descripcion}</td></tr>)}</tbody>
@@ -39,8 +39,8 @@ export function AgendaConfigurada() {
   }, []);
   return (
     <>
-      <Modalidad editable={false} nota="Se modifica en Gestión del portal › Disponibilidad." />
-      <p><Link to="/portal-idc?tab=disponibilidad" className="kv-btn kv-btn--secundario kv-btn--sm">Editar disponibilidad</Link></p>
+      <Modalidad editable={false} nota="Se modifica en Atención al cliente › Agenda › Disponibilidad." />
+      <p><Link to="/atencion-cliente?tab=agenda&agenda=disponibilidad" className="kv-btn kv-btn--secundario kv-btn--sm">Editar disponibilidad</Link></p>
       {error && <AlertPanel tono="alerta" titulo="Agenda no disponible">No se pudo consultar. Requiere sesión con permiso y el servicio de citas activo.</AlertPanel>}
       {!config && !error && <p role="status">Consultando la agenda…</p>}
       {config && <dl className="kv-dato">

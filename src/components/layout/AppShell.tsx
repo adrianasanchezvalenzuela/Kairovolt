@@ -1,26 +1,33 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { CalendarRange, ChartColumn, ClipboardCheck, ExternalLink, FileText, FolderKanban, Inbox, LayoutDashboard, MonitorSmartphone, Plug, Settings, Users, CircleUser, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarRange, ChartColumn, FileText, FolderKanban, Headset, Inbox, LayoutDashboard, Settings, Zap, type LucideIcon } from 'lucide-react';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
+import { useSolicitudesNuevas } from '@/hooks/useSolicitudes';
 import { puede } from '@/domain/usuarios/permisos';
 import { ROLES_USUARIO } from '@/domain/usuarios/rol';
 import { Boton } from '@/components/ui/Boton';
 import { SinDatosReales } from './SinDatosReales';
-import { esRutaDemo, reiniciarDemostracion } from '@/demo/modo';
+import { BASE_DEMO, esRutaDemo, reiniciarDemostracion } from '@/demo/modo';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Sidebar, type SeccionNav } from './Sidebar';
 import { Topbar } from './Topbar';
 
-const icono = (I: LucideIcon) => <I size={17} strokeWidth={1.75} />;
+const icono = (I: LucideIcon) => <I size={18} strokeWidth={1.75} />;
+/** Preferencia de presentación, nada operativo: menú reducido a iconos. */
+const CLAVE_MENU = 'kairovolt:menu-plegado';
+const leerPlegado = () => { try { return localStorage.getItem(CLAVE_MENU) === '1'; } catch { return false; } };
 
 const RUTAS_SIN_SESION = ['/acceso', '/restablecer', '/componentes'];
-const RUTAS_DE_DATOS = /^\/(panel|proyectos|documentos|validaciones|cronograma|seguimiento-cfe|indicadores)(\/|$)/;
+const RUTAS_DE_DATOS = /^\/(panel|proyectos|documentos|validaciones|cronograma|interconexion|seguimiento-cfe|resultados|indicadores)(\/|$)/;
 
 export function AppShell() {
   const { integracion, sesion, usuario, fuente, motivoMock, cerrarSesion } = useFuenteDatos();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [plegado, setPlegado] = useState(leerPlegado);
+  const plegar = () => setPlegado((p) => { try { localStorage.setItem(CLAVE_MENU, p ? '0' : '1'); } catch { /* sin almacenamiento: solo dura la visita */ } return !p; });
   const { pathname, hash, search } = useLocation();
   useEffect(() => setMenuAbierto(false), [pathname]);
+  const nuevas = useSolicitudesNuevas(sesion.autenticado && puede(usuario?.rol, 'gestionar_portal'), pathname);
 
   // Si Supabase redirige a la URL principal de la app, conserva el enlace de recuperación.
   const fragmento = new URLSearchParams(hash.slice(1));
@@ -39,29 +46,21 @@ export function AppShell() {
   const sinDatosReales = !demo && fuente !== 'zoho' && RUTAS_DE_DATOS.test(pathname);
 
   const secciones: SeccionNav[] = [
-    { titulo: 'Operación', items: [{ to: '/panel', etiqueta: 'Centro de control', icono: icono(LayoutDashboard), exacto: true }, { to: '/proyectos', etiqueta: 'Proyectos', icono: icono(FolderKanban) }] },
-    { titulo: 'Control', items: [
-      { to: '/documentos', etiqueta: 'Documentos', icono: icono(FileText) }, { to: '/validaciones', etiqueta: 'ReadyCheck', icono: icono(ClipboardCheck) }, { to: '/cronograma', etiqueta: 'Cronograma', icono: icono(CalendarRange) },
-      ...(!demo && puede(usuario?.rol, 'gestionar_validaciones') ? [{ to: '/bandeja', etiqueta: 'Bandeja IDC', icono: icono(Inbox) }] : []),
-      { to: '/seguimiento-cfe', etiqueta: 'Seguimiento CFE', icono: icono(Zap) }, { to: '/indicadores', etiqueta: 'Indicadores', icono: icono(ChartColumn) },
+    { titulo: 'General', items: [{ to: '/panel', etiqueta: 'Centro de control', icono: icono(LayoutDashboard), exacto: true }] },
+    { titulo: 'Operación', items: [
+      { to: '/solicitudes', etiqueta: 'Solicitudes comerciales', icono: icono(Inbox), ...(nuevas ? { contador: nuevas, contadorTexto: 'nuevas sin atender' } : {}) },
+      { to: '/proyectos', etiqueta: 'Proyectos', icono: icono(FolderKanban) }, { to: '/documentos', etiqueta: 'Documentos', icono: icono(FileText) },
+      { to: '/cronograma', etiqueta: 'Cronograma', icono: icono(CalendarRange) }, { to: '/interconexion', etiqueta: 'Interconexión CFE', icono: icono(Zap) },
     ] },
-    { titulo: 'Sistema', items: [{ to: '/integraciones', etiqueta: 'Integraciones', icono: icono(Plug) }, { to: '/configuracion', etiqueta: 'Configuración', icono: icono(Settings) }] },
-    ...(!demo && (puede(usuario?.rol, 'gestionar_usuarios') || usuario)
-      ? [{ titulo: 'Cuenta', items: [
-        ...(puede(usuario?.rol, 'gestionar_usuarios') ? [{ to: '/usuarios', etiqueta: 'Usuarios', icono: icono(Users) }] : []),
-        ...(usuario ? [{ to: '/cuenta', etiqueta: 'Mi cuenta', icono: icono(CircleUser) }] : []),
-      ] }]
-      : []),
-    { titulo: 'Clientes', items: [
-      { to: '/portal-idc', etiqueta: 'Gestión del portal', icono: icono(MonitorSmartphone) },
-      { to: demo ? '/portal/demos' : '/portal/acceso', etiqueta: 'Portal del cliente', icono: icono(ExternalLink) },
-    ] },
+    { titulo: 'Clientes', items: [{ to: '/atencion-cliente', etiqueta: 'Atención al cliente', icono: icono(Headset) }] },
+    { titulo: 'Administración', items: [{ to: '/resultados', etiqueta: 'Resultados e impacto', icono: icono(ChartColumn) }, { to: '/configuracion', etiqueta: 'Configuración', icono: icono(Settings) }] },
   ];
+  const portal = { href: demo ? `${BASE_DEMO}/portal/demos` : '/portal/acceso', etiqueta: 'Abrir portal del cliente' };
 
   return (
-    <div className="kv-shell">
+    <div className={plegado ? 'kv-shell kv-shell--plegado' : 'kv-shell'}>
       <a href="#contenido" className="kv-salto">Saltar al contenido</a>
-      <Sidebar inicio="/" marca="KairóVolt" subtitulo="Panel interno IDC" secciones={secciones} abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} pie="IDC Sistemas Eléctricos · Hermosillo" />
+      <Sidebar inicio="/" marca="KairóVolt" subtitulo="Panel interno IDC" secciones={secciones} abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} externo={portal} plegado={plegado} onPlegar={plegar} pie="IDC Sistemas Eléctricos · Hermosillo" />
       <div className="kv-shell__principal">
         <Topbar marca={{ texto: 'KairóVolt', to: '/panel' }} onMenu={() => setMenuAbierto((a) => !a)} menuAbierto={menuAbierto}>
           {demo ? <>

@@ -1,5 +1,10 @@
 import { Link } from 'react-router-dom';
-import { cronologiaCfe, tiemposPorParte, type PasoCfe } from '@/application/cronologia-cfe';
+import { cronologiaCfe, estadoVisible, tiemposPorParte, type PasoCfe } from '@/application/cronologia-cfe';
+import { esRutaDemo, RUTA_PANEL_DEMO } from '@/demo/modo';
+import { Seguimiento } from '@/features/portal-idc/Seguimiento';
+import { AlertPanel } from '@/components/ui/AlertPanel';
+import { Tabs } from '@/components/ui/Tabs';
+import '@/features/portal-idc/portal-idc.css';
 import { useCartera } from '@/hooks/useExpediente';
 import { useFiltroUrl } from '@/hooks/useFiltroUrl';
 import { TiemposTabla } from '@/components/feature/TiemposTabla';
@@ -12,26 +17,54 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 const SEGUIMIENTO = {
   cerrada: { texto: 'Cerrada', tono: 'ok' }, vencida: { texto: 'Vencida', tono: 'error' }, sin_compromiso: { texto: 'Sin fecha compromiso', tono: 'alerta' }, en_plazo: { texto: 'En plazo', tono: 'neutro' },
 } as const;
-const FECHA = { confirmada: 'Fecha confirmada', planeada: 'Planeada, sin confirmar', sin_dato: 'Sin dato en la fuente' } as const;
+const PASO = {
+  completado: { texto: 'Completado', tono: 'ok' }, planeada: { texto: 'Fecha planeada', tono: 'neutro' },
+  por_verificar: { texto: 'Pendiente de verificar', tono: 'alerta' }, sin_dato: { texto: 'Sin información registrada', tono: 'neutro' },
+} as const;
+const SECCIONES = ['seguimiento', 'avances'] as const;
 
-function Cronologia({ pasos }: { pasos: readonly PasoCfe[] }) {
+function Cronologia({ pasos, hoy }: { pasos: readonly PasoCfe[]; hoy: string }) {
   return (
     <ol className="kv-cronologia" aria-label="Cronología de interconexión">
-      {pasos.map((s) => (
+      {pasos.map((s) => { const e = estadoVisible(s, hoy); return (
         <li key={s.id} data-estado={s.estado}>
           <strong>{s.etiqueta}</strong>
           <span className="kv-mono">{s.fecha ?? '—'}</span>
-          <span className="kv-suave">{FECHA[s.estado]}</span>
+          <StatusBadge tono={PASO[e].tono} variante="suave">{PASO[e].texto}</StatusBadge>
           {s.naturales !== null && <span>{s.enCurso ? 'Van ' : ''}{s.naturales} d naturales · {s.habiles} hábiles</span>}
           <span className="kv-suave">{s.responsable ? `${s.parte} · ${s.responsable}` : 'Sin responsable registrado'}</span>
         </li>
-      ))}
+      ); })}
     </ol>
   );
 }
 
-/** Seguimiento de lo que depende de CFE y de la UVIE: cronología, observaciones y tiempos del trámite. */
-export function SeguimientoCfe() {
+/** Lo que realmente ha ocurrido con el trámite ante CFE y la UVIE. La planificación interna vive en Cronograma. */
+export function InterconexionCfe() {
+  const [seccion, setSeccion] = useFiltroUrl<(typeof SECCIONES)[number]>('seccion', 'seguimiento', SECCIONES);
+  return (
+    <>
+      <PageHeader titulo="Interconexión CFE" meta="De la obra terminada a la interconexión: avances registrados, observaciones de CFE y UVIE y tiempos del trámite." />
+      <Tabs etiqueta="Secciones de interconexión" activa={seccion} onCambiar={(v) => setSeccion(v as (typeof SECCIONES)[number])}
+        tabs={[{ id: 'seguimiento', etiqueta: 'Seguimiento' }, { id: 'avances', etiqueta: 'Registrar avances' }]}>
+        {seccion === 'seguimiento' ? <Consulta /> : <Avances />}
+      </Tabs>
+    </>
+  );
+}
+
+/** El registro de avances del trámite solo existe simulado; en real no hay persistencia propia y se dice. */
+function Avances() {
+  if (esRutaDemo()) return <div className="idc-ui">
+    <AlertPanel tono="info" titulo="Simulación de demostración">Lo que registres cambia el portal del cliente de la demostración. No se conecta con CFE, no escribe en Zoho y no modifica la cronología de la pestaña Seguimiento.</AlertPanel>
+    <Seguimiento />
+  </div>;
+  return <AlertPanel tono="alerta" titulo="Registro de avances CFE pendiente de implementar">
+    El panel real todavía no guarda avances del trámite. Mientras tanto se actualizan en la fuente operativa (Zoho Projects); las observaciones y la liberación de compuertas se registran en cada <Link to="/proyectos">proyecto</Link>. <a href={`${RUTA_PANEL_DEMO.replace('/panel', '/interconexion')}?seccion=avances`}>Ver cómo funcionaría en la demostración</a>.
+  </AlertPanel>;
+}
+
+function Consulta() {
   const { items, error, recargar, hoy } = useCartera();
   const [folio, setFolio] = useFiltroUrl('folio', 'todos');
   if (error) return <ErrorState titulo="No se pudieron cargar los proyectos" detalle={error} onReintentar={recargar} />;
@@ -48,7 +81,6 @@ export function SeguimientoCfe() {
 
   return (
     <>
-      <PageHeader titulo="Seguimiento CFE" meta="De la obra terminada a la interconexión: fechas, observaciones de CFE y UVIE y tiempos del trámite." />
       <KPIGrid etiqueta="Resumen CFE y UVIE">
         <KPI etiqueta="Observaciones CFE/UVIE abiertas" tono={abiertas.length > 0 ? 'alerta' : 'ok'} valor={String(abiertas.length)} detalle={`${abiertas.filter((o) => o.seguimiento === 'vencida').length} vencidas`} />
         <KPI etiqueta="Obras esperando ingreso a CFE" tono={esperas.length > 0 ? 'alerta' : 'ok'} valor={String(esperas.length)} detalle={esperas.length ? esperas.map((e) => e.i.proyecto.folio).join(', ') : 'Ninguna'} />
@@ -57,7 +89,7 @@ export function SeguimientoCfe() {
       <div className="kv-filtros" style={{ marginTop: 16 }}>
         <div className="kv-campo"><label htmlFor="s-f">Proyecto</label><select id="s-f" value={folio} onChange={(e) => setFolio(e.target.value)}><option value="todos">Todos</option>{items.map((i) => <option key={i.proyecto.id} value={i.proyecto.folio}>{i.proyecto.folio}</option>)}</select></div>
       </div>
-      <p className="kv-aviso-fijo">Los días naturales cuentan calendario; los hábiles, de lunes a viernes sin descontar festivos. Un tramo se atribuye a quien figura como responsable del paso que lo cierra: es una referencia, no un dictamen. Lo planeado no está confirmado.</p>
+      <p className="kv-aviso-fijo">Los días naturales cuentan calendario; los hábiles, de lunes a viernes sin descontar festivos. Un tramo se atribuye a quien figura como responsable del paso que lo cierra: es una referencia, no un dictamen. El orden de los pasos es de referencia y algunos corren en paralelo. «Pendiente de verificar» es una fecha planeada ya vencida sin terminación registrada. Terminar una actividad interna no significa que CFE haya aprobado nada.</p>
 
       <h2>Cronología por proyecto</h2>
       {cronologias.length === 0
@@ -66,7 +98,7 @@ export function SeguimientoCfe() {
           {(pagina) => pagina.map(({ i, pasos }) => (
             <section key={i.proyecto.id} className="kv-caja kv-caja--relleno" style={{ marginBottom: 10 }} aria-label={`Cronología de ${i.proyecto.folio}`}>
               <h3 style={{ marginBottom: 8 }}><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(i.proyecto.id)}?tab=cronograma`}>{i.proyecto.folio}</Link> <span className="kv-suave">{i.proyecto.nombre}</span></h3>
-              <Cronologia pasos={pasos} />
+              <Cronologia pasos={pasos} hoy={hoy} />
             </section>
           ))}
         </ListaPaginada>}

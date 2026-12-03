@@ -20,12 +20,24 @@ import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/Tabs';
+import { Segmentos } from '@/components/ui/Segmentos';
+import { useSearchParams } from 'react-router-dom';
+import { Integraciones } from '@/pages/Integraciones';
+import { Usuarios } from '@/pages/Usuarios';
 
-const TABS = [
-  { id: 'equipo', etiqueta: 'Equipo IDC' }, { id: 'permisos', etiqueta: 'Roles y permisos' }, { id: 'reglas', etiqueta: 'Reglas ReadyCheck' },
-  { id: 'requisitos', etiqueta: 'Requisitos documentales' }, { id: 'parametros', etiqueta: 'Parámetros operativos' }, { id: 'agenda', etiqueta: 'Agenda' },
-  { id: 'notificaciones', etiqueta: 'Notificaciones' }, { id: 'auditoria', etiqueta: 'Auditoría' },
+/** Cinco pestañas; `seccion` sigue identificando cada vista, así que los enlaces anteriores no cambian. */
+const GRUPOS = [
+  { id: 'general', etiqueta: 'General', secciones: ['agenda', 'notificaciones'] },
+  { id: 'usuarios', etiqueta: 'Usuarios y permisos', secciones: ['equipo', 'cuentas', 'permisos'] },
+  { id: 'integraciones', etiqueta: 'Integraciones', secciones: ['integraciones'] },
+  { id: 'reglas', etiqueta: 'Reglas y parámetros', secciones: ['reglas', 'requisitos', 'parametros'] },
+  { id: 'auditoria', etiqueta: 'Auditoría', secciones: ['auditoria'] },
 ] as const;
+const NOMBRE_SECCION: Record<string, string> = {
+  agenda: 'Agenda', notificaciones: 'Notificaciones', equipo: 'Equipo IDC', cuentas: 'Cuentas de usuario', permisos: 'Roles y permisos',
+  integraciones: 'Integraciones', reglas: 'Reglas ReadyCheck', requisitos: 'Requisitos documentales', parametros: 'Parámetros operativos', auditoria: 'Auditoría',
+};
+const SECCIONES: readonly string[] = GRUPOS.flatMap((g) => [...g.secciones]);
 const TONO_SEV = { bloqueante: 'error', mayor: 'alerta', menor: 'info', informativa: 'neutro' } as const;
 const ACCIONES_ETIQUETA: Record<string, string> = {
   ver_datos: 'Ver datos', sincronizar_zoho: 'Sincronizar con Zoho', descubrir_zoho: 'Explorar Zoho (administración)', gestionar_usuarios: 'Gestionar usuarios',
@@ -35,8 +47,14 @@ const ACCIONES_ETIQUETA: Record<string, string> = {
 /** Configuración vigente. Cada sección dice si se edita aquí o es solo lectura; no se simulan guardados sin persistencia. */
 export function Configuracion() {
   const { usuario, fuente, catalogo: catalogoFuente } = useFuenteDatos();
-  const [tab, setTab] = useFiltroUrl<string>('seccion', 'equipo', TABS.map((t) => t.id));
+  const [tab, setTab] = useFiltroUrl<string>('seccion', 'agenda', SECCIONES);
+  const [, setParams] = useSearchParams();
   const demo = esRutaDemo();
+  const grupo = GRUPOS.find((g) => (g.secciones as readonly string[]).includes(tab))!;
+  const verCuentas = !demo && puede(usuario?.rol, 'gestionar_usuarios');
+  const visibles = grupo.secciones.filter((s) => s !== 'cuentas' || verCuentas || tab === 'cuentas');
+  /** Al cambiar de pestaña se abre su primera vista y se suelta la subpestaña de integraciones. */
+  const abrirGrupo = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('seccion', GRUPOS.find((g) => g.id === id)!.secciones[0]); n.delete('pestana'); return n; }, { replace: true });
   const editaRequisitos = fuente === 'zoho' && puede(usuario?.rol, 'gestionar_portal');
   const [requisitos, setRequisitos] = useState<RequisitoDocumental[] | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
@@ -61,7 +79,10 @@ export function Configuracion() {
   return (
     <>
       <PageHeader titulo="Configuración" meta="Valores vigentes del sistema. Los marcados «supuesto» son propuestas por confirmar con IDC, no requisitos de CFE." />
-      <Tabs tabs={TABS} activa={tab} onCambiar={setTab} etiqueta="Secciones de configuración">
+      <Tabs tabs={GRUPOS} activa={grupo.id} onCambiar={abrirGrupo} etiqueta="Secciones de configuración">
+        {visibles.length > 1 && <Segmentos etiqueta={grupo.etiqueta} activa={tab} onCambiar={setTab} opciones={visibles.map((s) => ({ id: s, texto: NOMBRE_SECCION[s]! }))} />}
+        {tab === 'integraciones' && <Integraciones />}
+        {tab === 'cuentas' && (demo ? <p className="kv-vacio kv-caja">Las cuentas del personal se administran en el panel real.</p> : <Usuarios />)}
         {tab === 'equipo' && <Equipo puedeGestionar={puede(usuario?.rol, 'gestionar_usuarios')} />}
         {tab === 'agenda' && <AgendaConfigurada />}
         {tab === 'notificaciones' && <Notificaciones demo={demo} />}

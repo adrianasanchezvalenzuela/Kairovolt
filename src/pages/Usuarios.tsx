@@ -9,7 +9,6 @@ import { usuariosRepositorio } from '@/infrastructure';
 import { AlertPanel } from '@/components/ui/AlertPanel';
 import { Boton } from '@/components/ui/Boton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useConfirmacion } from '@/hooks/useConfirmacion';
 
@@ -45,7 +44,6 @@ export function Usuarios() {
   if (!sesion.autenticado) {
     return (
       <>
-        <PageHeader titulo="Usuarios" />
         <EmptyState icono="🔒" titulo="Inicia sesión para administrar usuarios" acciones={<Link to="/acceso" className="kv-btn kv-btn--primario">Iniciar sesión</Link>} />
       </>
     );
@@ -53,7 +51,6 @@ export function Usuarios() {
   if (!autorizado) {
     return (
       <>
-        <PageHeader titulo="Usuarios" />
         <AlertPanel tono="error" titulo="Sin permiso">Tu rol no permite administrar usuarios. Pídeselo a un administrador.</AlertPanel>
       </>
     );
@@ -98,7 +95,8 @@ export function Usuarios() {
   return (
     <>
       {modal}
-      <PageHeader titulo="Usuarios" meta="Personal de IDC con acceso a KairóVolt. Las contraseñas las guarda Supabase como hash; aquí nunca se almacenan." />
+      <h2 className="kv-solo-lectores">Cuentas de usuario</h2>
+      <p className="kv-suave">Personal de IDC con acceso a KairóVolt. Las contraseñas las guarda Supabase como hash; aquí nunca se almacenan.</p>
 
       {aviso && <AlertPanel tono={aviso.tipo === 'error' ? 'error' : 'ok'} onCerrar={() => setAviso(null)}>{aviso.texto}</AlertPanel>}
 

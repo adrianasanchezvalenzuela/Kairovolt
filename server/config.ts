@@ -36,6 +36,8 @@ export interface ConfigServidor {
   correoConfigurado?: boolean;
   /** Autoriza escribir vínculos proyecto-folio en Supabase (KV_PERMITIR_VINCULOS). Apagado por defecto. */
   permitirVinculos?: boolean;
+  /** Autoriza crear oportunidades en Zoho CRM desde Solicitudes comerciales (KV_PERMITIR_OPORTUNIDADES). Apagado por defecto. */
+  permitirOportunidades?: boolean;
   /** Marca sesiones Secure en producción/HTTPS; falso por defecto para desarrollo local HTTP. */
   secureCookies?: boolean;
 }
@@ -81,5 +83,5 @@ export function leerConfig(env: Record<string, string | undefined>): ConfigServi
   }
   const appUrl = env.APP_URL ? sinBarraFinal(env.APP_URL.trim()) : null;
   const secureCookies = env.NODE_ENV === 'production' || appUrl?.startsWith('https://') === true;
-  return { port: Number(env.PORT) || 8787, zoho, supabase, adminToken: env.ADMIN_TOKEN || null, sessionSecret: env.SESSION_SECRET || null, appUrl, portalDemo: /^(1|true|si|sí)$/i.test((env.PORTAL_MODO_DEMO ?? '').trim()), secureCookies, ...(env.PORTAL_RESEND_API_KEY && env.PORTAL_CORREO_DESDE ? { correoConfigurado: true } : {}), ...(/^(1|true|si|sí)$/i.test((env.KV_PERMITIR_VINCULOS ?? '').trim()) ? { permitirVinculos: true } : {}) };
+  return { port: Number(env.PORT) || 8787, zoho, supabase, adminToken: env.ADMIN_TOKEN || null, sessionSecret: env.SESSION_SECRET || null, appUrl, portalDemo: /^(1|true|si|sí)$/i.test((env.PORTAL_MODO_DEMO ?? '').trim()), secureCookies, ...(env.PORTAL_RESEND_API_KEY && env.PORTAL_CORREO_DESDE ? { correoConfigurado: true } : {}), ...(/^(1|true|si|sí)$/i.test((env.KV_PERMITIR_VINCULOS ?? '').trim()) ? { permitirVinculos: true } : {}), ...(/^(1|true|si|sí)$/i.test((env.KV_PERMITIR_OPORTUNIDADES ?? '').trim()) ? { permitirOportunidades: true } : {}) };
 }

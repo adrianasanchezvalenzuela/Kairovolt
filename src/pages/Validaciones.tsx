@@ -9,7 +9,6 @@ import { aValidacionVistaResultado } from '@/components/feature/validacion-vista
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
 import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { KPI, KPIGrid } from '@/components/ui/KPI';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { Segmentos } from '@/components/ui/Segmentos';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { CONFIGURACION_BLOQUEO_POR_DEFECTO } from '@/domain/compuertas/bloqueo';
@@ -23,7 +22,7 @@ const GRUPOS = ['proyecto', 'severidad', 'compuerta', 'tipo'] as const;
 type Grupo = (typeof GRUPOS)[number];
 const ALCANCES = ['actual', 'futura', 'todas'] as const;
 
-/** ReadyCheck: lo que el motor de reglas encuentra en todos los proyectos. Reporta; las decisiones las toma una persona en cada expediente. */
+/** ReadyCheck, pestaña de Documentos: lo que el motor de reglas encuentra en todos los proyectos. Reporta; las decisiones las toma una persona en cada expediente. */
 export function Validaciones() {
   const { items, error, recargar } = useCartera();
   const [grupo, setGrupo] = useFiltroUrl<Grupo>('grupo', 'proyecto', GRUPOS);
@@ -67,8 +66,23 @@ export function Validaciones() {
 
   return (
     <>
-      <PageHeader titulo="ReadyCheck" meta="Validaciones del motor de reglas en todos los proyectos." />
+      <h2 className="kv-solo-lectores">ReadyCheck: validaciones del motor de reglas en todos los proyectos</h2>
       <p className="kv-aviso-fijo">ReadyCheck evalúa la preparación interna del expediente. CFE determina la aceptación del trámite.</p>
+      <details className="kv-grupo">
+        <summary>¿Cómo funciona ReadyCheck?</summary>
+        <div className="kv-grupo__cuerpo kv-como">
+          <p>El motor aplica reglas fijas a lo que está <strong>registrado en el expediente</strong>; no abre ni lee el contenido de los archivos. Usa:</p>
+          <ul>
+            <li><strong>Requisitos:</strong> los documentos en el expediente y su estado de revisión, comparados con el catálogo de requisitos de cada compuerta.</li>
+            <li><strong>Vigencias:</strong> las fechas de emisión y vencimiento registradas en cada documento. No deduce fechas que no estén capturadas.</li>
+            <li><strong>Consistencia técnica:</strong> los datos declarados de cada documento y la configuración del sistema fotovoltaico, comparados entre sí.</li>
+          </ul>
+          <p>Con datos reales, estos registros se leen de la base complementaria del expediente; la plataforma todavía no extrae los datos de los documentos. En la demostración son ficticios.</p>
+          <p>ReadyCheck señala diferencias, pero no determina por sí solo cuál documento es el correcto: esa decisión la toma una persona. La aceptación definitiva del trámite corresponde a CFE.</p>
+          <p>No usa inteligencia artificial ni OCR. Esas capacidades se describen como propuesta en «Evolución de ReadyCheck», al final de la página.</p>
+        </div>
+      </details>
+
       <KPIGrid etiqueta="Resumen">
         <KPI etiqueta="Bloqueantes sin resolver" tono={filas.some((f) => f.pendiente) ? 'error' : 'ok'} valor={String(filas.filter((f) => f.pendiente).length)} detalle={`${items.filter((i) => i.analisis.pendientes.length > 0).length} proyecto(s)`} />
         <KPI etiqueta="No cumplen · etapa actual" tono="alerta" valor={String(filas.filter((f) => !f.futura).length)} detalle="Exigibles hoy" />

@@ -64,13 +64,13 @@ function Captura({ folio }: { folio: string }) {
   const d = version?.datos;
   const filas = d ? [['Titular', d.titular], ['Apoderado', d.apoderado], ['Representante', d.representante], ['Testigos', d.testigos.filter(Boolean).join(' · ')]].filter(([, v]) => v) : [];
 
-  return <main className="kv-idc__contenido">
-    <section className="kv-idc__titulo"><span className="kv-cliente-etiqueta">Expediente {folio}</span><h1>Datos capturados</h1>
+  return <div className="kv-idc__contenido">
+    <section className="kv-idc__titulo"><span className="kv-cliente-etiqueta">Expediente {folio}</span><h2>Datos capturados</h2>
       <p>Este escenario está en la captura inicial: los documentos se habilitan en etapas posteriores.</p></section>
     <section className="kv-idc__grupo kv-idc__grupo--cliente"><header><h2>Mis datos del cliente</h2><p>{!version ? 'El cliente aún no ha guardado sus datos.' : version.confirmado ? 'Confirmados por el cliente.' : 'Borrador sin confirmar.'}</p></header>
       {filas.length > 0 && <ul>{filas.map(([k, v]) => <li key={k}><div><strong>{k}</strong><small>{v}</small></div></li>)}</ul>}
     </section>
-  </main>;
+  </div>;
 }
 
 function Panel({ folio }: { folio: string }) {
@@ -85,10 +85,10 @@ function Panel({ folio }: { folio: string }) {
   const get = (id: string): DocEstado => e.docs[id] ?? { estado: 'pendiente', versiones: [], reportes: [] };
 
   return <>
-    <main className="kv-idc__contenido">
+    <div className="kv-idc__contenido">
       <section className="kv-idc__titulo">
         <span className="kv-cliente-etiqueta">Expediente {folio} · {TITULAR_DEMO.nombre}</span>
-        <h1>Documentos del expediente</h1>
+        <h2>Documentos del expediente</h2>
         <p>Lo que hagas aquí se refleja al instante en el portal del cliente. Datos ficticios; no se envían correos ni se escribe en Supabase o Zoho.</p>
         <div className="kv-idc__cifras">
           <div><strong>{listos}<small>/ {DOCUMENTOS_DEMO.length}</small></strong><span>prevalidados o disponibles</span></div>
@@ -122,7 +122,7 @@ function Panel({ folio }: { folio: string }) {
           <ul>{e.avisos.slice(0, 6).map((a) => <li key={a.id}><strong>{a.correo.asunto}</strong><small>Para {a.correo.para} · {fecha(a.fecha)} · simulado, sin envío real</small></li>)}</ul>}
       </section>
       <p className="kv-cliente-legal">{LEYENDA_DEMO}.</p>
-    </main>
+    </div>
 
     <Dialogo abierto={!!def} titulo={def?.nombre ?? ''} onCerrar={() => setAbierto(null)} posicion="derecha">
       {def && <Gestion def={def} doc={get(def.id)} folio={folio} onListo={(m) => { flash(m); setAbierto(null); }} />}

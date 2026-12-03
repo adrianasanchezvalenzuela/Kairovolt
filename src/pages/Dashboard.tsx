@@ -1,121 +1,204 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { alertasOperativas, resumirCartera, UMBRAL_SIN_MOVIMIENTO_DIAS } from '@/application/cartera';
-import { distribucionPorEtapa, estaActivo, prioridades, sinMovimiento } from '@/application/panel';
-import { aVistaProyecto } from '@/application/vista-proyectos';
+import { CalendarClock, ChevronRight, CircleCheck, CirclePause, Clock3, FileInput, FileSearch, FolderKanban, Info, MessageSquareText, MessageSquareWarning, OctagonAlert, ShieldAlert, TriangleAlert, UserPlus, Zap, type LucideIcon } from 'lucide-react';
+import { alertasOperativas, resumirCartera, UMBRAL_SIN_MOVIMIENTO_DIAS, type ItemCartera } from '@/application/cartera';
+import { actividadReciente, textoLegible, tituloAccion, tituloValidacion, type Evento } from '@/application/centro-control';
+import { actividadesAtrasadas, distribucionPorEtapa, estaActivo, prioridades, rutaProyecto, sinMovimiento, type Etapa, type Prioridad } from '@/application/panel';
+import { cronologiaCfe, estadoVisible } from '@/application/cronologia-cfe';
+import { enVista, filasDocumentos } from '@/application/panel';
+import { esRutaDemo } from '@/demo/modo';
+import { citaPendiente } from '@/features/portal-idc/agenda-demo';
+import { useSolicitudesNuevas } from '@/hooks/useSolicitudes';
 import { useCartera } from '@/hooks/useExpediente';
 import { useActividadPortal, type Fuente } from '@/hooks/useActividadPortal';
 import { useFuenteDatos } from '@/hooks/FuenteDatos';
 import { puede } from '@/domain/usuarios/permisos';
-import { ETIQUETA_ESTADO_CITA, INFO_TIPO_VISITA } from '@/domain/citas/cita';
+import { INFO_TIPO_VISITA } from '@/domain/citas/cita';
 import { NOMBRE_COMPUERTA } from '@/domain/compuertas/compuerta';
-import { ProjectTable } from '@/components/feature/ProjectTable';
+import { diasEntre } from '@/domain/fechas/fechas';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Estados';
 import { ListaPaginada } from '@/components/ui/ListaPaginada';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import '@/styles/centro-control.css';
 
-const NIVEL = { critico: { texto: 'Crítico', tono: 'error' }, alto: { texto: 'Alto', tono: 'alerta' }, medio: { texto: 'Medio', tono: 'neutro' } } as const;
-const fechaCorta = (iso: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Hermosillo' }).format(new Date(iso.length === 10 ? iso + 'T12:00:00Z' : iso));
+const ZONA = 'America/Hermosillo';
+const aFecha = (iso: string) => new Date(iso.length === 10 ? iso + 'T12:00:00Z' : iso);
+const fechaCorta = (iso: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: ZONA }).format(aFecha(iso));
+const fechaLarga = (iso: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA }).format(aFecha(iso));
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-function Metrica({ nombre, valor, detalle, to, tono }: { nombre: string; valor: ReactNode; detalle: string; to: string; tono?: 'error' | 'alerta' | undefined }) {
-  return <li><Link to={to} className={'kv-metrica' + (tono ? ` kv-metrica--${tono}` : '')}>
-    <span className="kv-metrica__nombre">{nombre}</span><span className="kv-metrica__valor">{valor}</span><span className="kv-metrica__detalle">{detalle}</span>
+/** Nombres cortos para la vista; el nombre oficial del catálogo queda en la ayuda emergente. */
+const ETAPA: Record<Etapa, string> = { G0: 'Prefactibilidad', G1: 'Documentación', G2: 'Validación', G3: 'Interconexión', Completo: 'Concluido' };
+const nombreOficial = (e: Etapa) => (e === 'Completo' ? 'Trámite concluido' : NOMBRE_COMPUERTA[e]);
+
+const SEVERIDAD: Record<Prioridad['nivel'], { texto: string; Icono: LucideIcon }> = {
+  critico: { texto: 'Crítico', Icono: OctagonAlert }, alto: { texto: 'Alto', Icono: TriangleAlert }, medio: { texto: 'Medio', Icono: Info },
+};
+const ACCION: Record<Prioridad['accion']['tipo'], string> = { bloqueo: 'Resolver', observacion: 'Atender', actividad: 'Ver actividad', ninguna: 'Abrir' };
+const EVENTO: Record<Evento['tipo'], LucideIcon> = { documento: FileInput, consulta: UserPlus, observacion: MessageSquareText, aprobacion: CircleCheck };
+
+function Indicador({ Icono, nombre, valor, contexto, to, tono = 'neutro' }: { Icono: LucideIcon; nombre: string; valor: ReactNode; contexto: string; to: string; tono?: 'neutro' | 'error' | 'alerta' }) {
+  return <li><Link to={to} className={`kv-cc-kpi kv-cc-kpi--${tono}`}>
+    <span className="kv-cc-kpi__icono" aria-hidden="true"><Icono size={18} /></span>
+    <span className="kv-cc-kpi__nombre">{nombre}</span>
+    <span className="kv-cc-kpi__valor">{valor}</span>
+    <span className="kv-cc-kpi__contexto">{contexto}</span>
   </Link></li>;
 }
 
-function Lista<T>({ fuente, vacio, children }: { fuente: Fuente<T>; vacio: string; children: (x: T[]) => ReactNode }) {
-  if (fuente === null) return <p className="kv-vacio" role="status">Consultando…</p>;
-  if (!Array.isArray(fuente)) return <p className="kv-vacio">{fuente.nota}</p>;
-  return fuente.length === 0 ? <p className="kv-vacio">{vacio}</p> : <ul className="kv-filas">{children(fuente.slice(0, 4))}</ul>;
+function Seccion({ id, titulo, extra, children }: { id: string; titulo: string; extra?: ReactNode; children: ReactNode }) {
+  return <section className="kv-cc-panel" aria-labelledby={id}>
+    <div className="kv-cc-panel__cab"><h2 id={id}>{titulo}</h2>{extra}</div>
+    {children}
+  </section>;
 }
 
-/** Centro de control: qué pasa, qué requiere atención y qué hacer. Cada cifra abre la lista que la explica. */
+function FilaPrioridad({ p, item, hoy }: { p: Prioridad; item: ItemCartera; hoy: string }) {
+  const { Icono, texto } = SEVERIDAD[p.nivel];
+  const { fecha, responsable, to, tipo } = p.accion;
+  const atraso = fecha && fecha < hoy ? diasEntre(fecha, hoy) : 0;
+  const bloqueantes = item.analisis.pendientes.length;
+  const titulo = tituloAccion(item, p.accion);
+  return <li className={`kv-cc-prioridad kv-cc-prioridad--${p.nivel}`}>
+    <span className="kv-cc-prioridad__icono" title={texto}><Icono size={18} aria-label={`Severidad: ${texto}`} role="img" /></span>
+    <div className="kv-cc-prioridad__cuerpo">
+      <p className="kv-cc-prioridad__titulo" title={p.motivo}>{titulo}</p>
+      <p className="kv-cc-meta">
+        <Link className="kv-mono" to={rutaProyecto(p.id)} title={p.proyecto}>{p.folio}</Link>
+        <span>{responsable ?? 'Sin responsable'}</span>
+        {atraso > 0 ? <span className="kv-cc-atraso">{plural(atraso, 'día', 'días')} de atraso</span> : <span>{fecha ? `Compromiso ${fechaCorta(fecha)}` : 'Sin fecha'}</span>}
+        {bloqueantes > 0 && <StatusBadge tono="error" variante="suave">{plural(bloqueantes, 'bloqueante', 'bloqueantes')}</StatusBadge>}
+      </p>
+    </div>
+    <Link to={to} className="kv-cc-accion" aria-label={`${ACCION[tipo]} ${p.folio}: ${titulo}`}><span>{ACCION[tipo]}</span><ChevronRight size={15} aria-hidden="true" /></Link>
+  </li>;
+}
+
+function Pendiente({ Icono, nombre, valor, nota, to, urgente = false }: { Icono: LucideIcon; nombre: string; valor: number | null; nota?: string | undefined; to: string; urgente?: boolean }) {
+  return <li><Link to={to} className={'kv-cc-bandeja' + (valor === 0 ? ' kv-cc-bandeja--vacia' : '') + (urgente && valor ? ' kv-cc-bandeja--urgente' : '')}>
+    <Icono size={16} aria-hidden="true" />
+    <span className="kv-cc-bandeja__texto"><span>{nombre}</span>{valor !== 0 && nota && <small>{nota}</small>}</span>
+    <strong>{valor ?? '—'}</strong>
+    <ChevronRight size={15} aria-hidden="true" />
+  </Link></li>;
+}
+
+/** Cantidad y nota de una fuente del portal; sin fuente disponible no se muestra un cero. */
+function leer<T>(fuente: Fuente<T>, nota: (x: T[]) => string | undefined, contar: (x: T[]) => number = (x) => x.length): { valor: number | null; nota: string | undefined } {
+  if (fuente === null) return { valor: null, nota: 'Consultando…' };
+  return Array.isArray(fuente) ? { valor: contar(fuente), nota: nota(fuente) } : { valor: null, nota: fuente.nota };
+}
+
+/** Centro de control: estado de la cartera, qué requiere atención y dónde atenderlo. */
 export function Dashboard() {
   const { items, error, recargar, hoy } = useCartera();
-  const { usuario } = useFuenteDatos();
+  const { usuario, sesion } = useFuenteDatos();
+  const nuevas = useSolicitudesNuevas(sesion.autenticado && puede(usuario?.rol, 'gestionar_portal'), 'centro');
   const portal = useActividadPortal(puede(usuario?.rol, 'gestionar_validaciones'));
+  const [todas, setTodas] = useState(false);
+  const [todaActividad, setTodaActividad] = useState(false);
   if (error) return <ErrorState titulo="No se pudieron cargar los proyectos" detalle={error} onReintentar={recargar} />;
   if (!items) return <LoadingState etiqueta="Cargando panel…" />;
   if (items.length === 0) return <EmptyState titulo="No hay proyectos" descripcion="No hay proyectos con folio KV en la fuente de datos." />;
 
   const r = resumirCartera(items, hoy);
   const activos = items.filter(estaActivo).length;
-  const parados = items.filter(sinMovimiento).length;
+  const conAtraso = items.filter((i) => actividadesAtrasadas(i).length > 0).length;
   const lista = prioridades(items, hoy);
   const alertas = alertasOperativas(items);
   const distribucion = distribucionPorEtapa(items);
-  const maximo = Math.max(1, ...distribucion.map((d) => d.total));
-  const pendientesDocs = Array.isArray(portal.recibidos) ? portal.recibidos.filter((x) => x.pendiente).length : '—';
+  const porId = new Map(items.map((i) => [i.proyecto.id, i]));
+  const fila = (p: Prioridad) => <FilaPrioridad key={p.id} p={p} item={porId.get(p.id)!} hoy={hoy} />;
+  const tituloAlerta = (id: string, titulo: string) => {
+    const i = items.find((x) => id.startsWith(`${x.proyecto.id}:val:`));
+    return i ? tituloValidacion(i, id.slice(`${i.proyecto.id}:val:`.length), titulo) : textoLegible(titulo);
+  };
+
+  // Cada cifra sale de la misma fuente que la pantalla que la resuelve: en demostración, Documentos; en real, la Bandeja.
+  const demo = esRutaDemo();
+  const documentos = demo ? { valor: filasDocumentos(items).filter((f) => enVista(f, 'revision')).length, nota: 'En los expedientes' }
+    : leer(portal.recibidos, () => 'Enviados desde el portal', (x) => x.filter((d) => d.pendiente).length);
+  const citas = leer(portal.citas, (x) => { const c = x.find(citaPendiente); return c ? `Siguiente: ${fechaCorta(c.fecha)} ${c.horaInicio} · ${c.folio} · ${INFO_TIPO_VISITA[c.tipoVisita].titulo}` : undefined; }, (x) => x.filter(citaPendiente).length);
+  // Misma regla que en Interconexión CFE: obras terminadas con una fecha planeada vencida y sin terminación registrada.
+  const porVerificar = items.filter((i) => i.proyecto.hitos?.some((h) => h.tipo === 'obra_terminada' && h.finReal)
+    && cronologiaCfe(i.proyecto, hoy).some((s) => estadoVisible(s, hoy) === 'por_verificar')).length;
+  const consultas = leer(portal.consultas, () => 'Nuevas o en evaluación', (x) => x.filter((c) => c.esperaIdc).length);
+
+  const recibidos = Array.isArray(portal.recibidos) ? portal.recibidos : [];
+  const eventos = actividadReciente(items, recibidos, Array.isArray(portal.consultas) ? portal.consultas : [], hoy);
+  const notaRecibidos = portal.recibidos !== null && !Array.isArray(portal.recibidos) ? portal.recibidos.nota : null;
+  const filaEvento = (e: Evento) => {
+    const Icono = EVENTO[e.tipo];
+    return <li key={e.id}><Link to={e.to} className="kv-cc-evento">
+      <Icono size={15} aria-hidden="true" />
+      <span className="kv-cc-evento__tipo">{e.titulo}</span>
+      <span className="kv-mono kv-cc-evento__folio">{e.folio}</span>
+      <span className="kv-cc-evento__fecha">{fechaCorta(e.fecha)}</span>
+      <span className="kv-cc-evento__estado">{e.estado && <StatusBadge tono={e.estado.tono} variante="suave">{e.estado.texto}</StatusBadge>}</span>
+    </Link></li>;
+  };
 
   return (
-    <>
-      <PageHeader titulo="Centro de control" meta={<>Interconexión CFE · {r.proyectos} proyecto(s) · al <span className="kv-mono">{hoy}</span> (Hermosillo)</>} />
+    <div className="kv-cc">
+      <PageHeader titulo="Centro de control" meta={<>Interconexión CFE · {plural(r.proyectos, 'proyecto', 'proyectos')} · consulta del {fechaLarga(hoy)} (Hermosillo)</>} />
 
-      <ul className="kv-metricas" aria-label="Resumen de la cartera">
-        <Metrica nombre="Proyectos activos" valor={activos} detalle={`${r.proyectos - activos} concluido(s)`} to="/proyectos?estado=activos" />
-        <Metrica nombre="Proyectos con bloqueantes" valor={r.conBloqueantes} detalle={`${r.bloqueantesTotales} validaciones sin resolver`} to="/proyectos?estado=bloqueados" tono={r.conBloqueantes > 0 ? 'error' : undefined} />
-        <Metrica nombre="Observaciones vencidas" valor={r.observacionesVencidas} detalle={`${r.observacionesAbiertas} abiertas`} to="/proyectos?estado=obs_vencidas" tono={r.observacionesVencidas > 0 ? 'error' : undefined} />
-        <Metrica nombre="Actividades atrasadas" valor={r.actividadesAtrasadas} detalle="Contra su fin planeado" to="/cronograma?estado=atrasada" tono={r.actividadesAtrasadas > 0 ? 'alerta' : undefined} />
-        <Metrica nombre="PPC acumulado" valor={r.ppc.porcentaje === null ? '—' : `${r.ppc.porcentaje}%`} detalle={`${r.ppc.cumplidas} de ${r.ppc.planeadas} a tiempo`} to="/indicadores" />
-        <Metrica nombre="Sin movimiento" valor={parados} detalle={`${UMBRAL_SIN_MOVIMIENTO_DIAS} días o más sin terminar un hito`} to="/proyectos?estado=sin_movimiento" tono={parados > 0 ? 'alerta' : undefined} />
-        <Metrica nombre="Documentos por revisar" valor={pendientesDocs} detalle="Enviados desde el portal" to="/portal-idc?tab=revision" />
-        <Metrica nombre="Citas próximas" valor={Array.isArray(portal.citas) ? portal.citas.length : '—'} detalle="Solicitadas o confirmadas" to="/portal-idc?tab=agenda" />
+      <ul className="kv-cc-kpis" aria-label="Indicadores principales">
+        <Indicador Icono={FolderKanban} nombre="Proyectos activos" valor={activos} contexto={`De ${r.proyectos} · ${plural(r.proyectos - activos, 'concluido', 'concluidos')}`} to="/proyectos?estado=activos" />
+        <Indicador Icono={ShieldAlert} nombre="Proyectos con bloqueantes" valor={r.conBloqueantes} tono={r.conBloqueantes > 0 ? 'error' : 'neutro'}
+          contexto={`${plural(r.bloqueantesTotales, 'validación', 'validaciones')} sin resolver${r.sinExpediente > 0 ? ` · ${r.sinExpediente} sin expediente, no evaluables` : ''}`} to="/proyectos?estado=bloqueados" />
+        <Indicador Icono={Clock3} nombre="Actividades atrasadas" valor={r.actividadesAtrasadas} tono={r.actividadesAtrasadas > 0 ? 'alerta' : 'neutro'}
+          contexto={r.actividadesAtrasadas > 0 ? `En ${plural(conAtraso, 'proyecto', 'proyectos')}, contra su fin planeado` : 'Contra su fin planeado'} to="/cronograma?estado=atrasada" />
+        <Indicador Icono={UserPlus} nombre="Solicitudes nuevas" valor={nuevas ?? '—'} contexto={nuevas === null ? 'No consultadas' : 'Del formulario público, sin atender'} to="/solicitudes?estado=nueva" />
       </ul>
-      {r.sinExpediente > 0 && <p className="kv-aviso-fijo" style={{ marginTop: 12 }}>{r.sinExpediente} proyecto(s) sin expediente en la fuente: no se pueden validar y no cuentan en bloqueantes.</p>}
 
-      <div className="kv-columnas">
-        <section className="kv-seccion" aria-labelledby="d-prioridades">
-          <div className="kv-seccion__cab"><h2 id="d-prioridades">Acciones prioritarias</h2><p>Por bloqueantes, observaciones, atrasos y falta de movimiento.</p></div>
-          <div className="kv-caja">
-            {lista.length === 0 ? <p className="kv-vacio">Sin pendientes que requieran atención.</p> : (
-              <ListaPaginada elementos={lista} porPagina={5} etiqueta="Acciones prioritarias">
-                {(pagina) => <ul className="kv-filas">{pagina.map((p) => (
-                  <li key={p.id}>
-                    <span className="kv-filas__cab"><StatusBadge tono={NIVEL[p.nivel].tono} variante={p.nivel === 'critico' ? 'solido' : 'suave'}>{NIVEL[p.nivel].texto}</StatusBadge><Link className="kv-mono" to={`/proyectos/${encodeURIComponent(p.id)}`}>{p.folio}</Link><span className="kv-suave">{p.proyecto}</span></span>
-                    <span><Link to={p.accion.to}>{p.accion.texto}</Link></span>
-                    <small>{p.motivo}</small>
-                    <small>Responsable: {p.accion.responsable ?? 'sin asignar'}{p.accion.fecha ? ` · fecha comprometida ${p.accion.fecha}` : ''}</small>
-                  </li>
-                ))}</ul>}
-              </ListaPaginada>
-            )}
-          </div>
-          {alertas.length > 0 && <details className="kv-grupo" style={{ marginTop: 10 }}>
+      <div className="kv-cc-columnas">
+        <Seccion id="cc-bandeja" titulo="Requieren tu atención">
+          <ul className="kv-cc-lista">
+            <Pendiente Icono={UserPlus} nombre="Solicitudes comerciales por atender" {...consultas} to="/solicitudes?estado=pendientes" />
+            <Pendiente Icono={FileSearch} nombre="Documentos pendientes de revisión" {...documentos} to={demo || !puede(usuario?.rol, 'gestionar_validaciones') ? '/documentos?vista=revision' : '/bandeja'} />
+            <Pendiente Icono={CalendarClock} nombre="Citas por confirmar" {...citas} to="/atencion-cliente?tab=agenda" />
+            <Pendiente Icono={Zap} nombre="Interconexión por verificar" valor={porVerificar} nota="Fecha planeada vencida sin terminación" to="/interconexion" />
+            <Pendiente Icono={MessageSquareWarning} nombre="Observaciones vencidas" valor={r.observacionesVencidas} nota={`${r.observacionesAbiertas} abiertas en total`} to="/proyectos?estado=obs_vencidas" urgente />
+            <Pendiente Icono={CirclePause} nombre="Proyectos sin movimiento" valor={items.filter(sinMovimiento).length} nota={`${UMBRAL_SIN_MOVIMIENTO_DIAS} días o más sin terminar un hito`} to="/proyectos?estado=sin_movimiento" />
+          </ul>
+        </Seccion>
+
+        <Seccion id="cc-atencion" titulo="Proyectos prioritarios" extra={<Link className="kv-cc-enlace" to="/proyectos">Ver todos los proyectos<ChevronRight size={14} aria-hidden="true" /></Link>}>
+          {lista.length === 0 ? <p className="kv-cc-vacio">Sin pendientes que requieran atención.</p>
+            : !todas ? <ul className="kv-cc-lista">{lista.slice(0, 3).map(fila)}</ul>
+              : <ListaPaginada elementos={lista} porPagina={8} etiqueta="Prioridades">{(pagina) => <ul className="kv-cc-lista">{pagina.map(fila)}</ul>}</ListaPaginada>}
+          {todas && alertas.length > 0 && <details className="kv-cc-alertas">
             <summary>Todas las alertas operativas ({alertas.length})</summary>
-            <div className="kv-grupo__cuerpo"><ListaPaginada elementos={alertas} porPagina={8} etiqueta="Alertas operativas">
-              {(pagina) => <ul className="kv-filas" aria-label="Alertas operativas">{pagina.map((a) => <li key={a.id}><span><span className="kv-mono">{a.folio}</span> · {a.titulo}</span><small>{a.detalle} <Link to={a.to}>Atender</Link></small></li>)}</ul>}
-            </ListaPaginada></div>
+            <ListaPaginada elementos={alertas} porPagina={8} etiqueta="Alertas operativas">
+              {(pagina) => <ul className="kv-cc-lista" aria-label="Alertas operativas">{pagina.map((a) => <li key={a.id}><Link to={a.to} className="kv-cc-alerta"><span className="kv-mono">{a.folio}</span><span>{tituloAlerta(a.id, a.titulo)}</span><ChevronRight size={15} aria-hidden="true" /></Link></li>)}</ul>}
+            </ListaPaginada>
           </details>}
-        </section>
-
-        <div>
-          <section className="kv-seccion" aria-labelledby="d-etapas">
-            <div className="kv-seccion__cab"><h2 id="d-etapas">Distribución por compuerta</h2></div>
-            <ul className="kv-barras kv-caja">{distribucion.map((d) => <li key={d.etapa}>
-              <Link to={`/proyectos?etapa=${d.etapa}`} title={d.etapa === 'Completo' ? 'Trámite concluido' : NOMBRE_COMPUERTA[d.etapa]}>{d.etapa}</Link>
-              <span className="kv-barras__pista"><span className="kv-barras__valor" style={{ width: `${(d.total / maximo) * 100}%` }} /></span><strong>{d.total}</strong>
-            </li>)}</ul>
-          </section>
-          <section className="kv-seccion" aria-labelledby="d-citas">
-            <div className="kv-seccion__cab"><h2 id="d-citas">Próximas citas</h2><Link to="/portal-idc?tab=agenda">Abrir agenda</Link></div>
-            <div className="kv-caja"><Lista fuente={portal.citas} vacio="No hay citas próximas.">{(c) => c.map((x) => <li key={x.id}><span><strong>{fechaCorta(x.fecha)} · {x.horaInicio}</strong> <span className="kv-mono">{x.folio}</span></span><small>{INFO_TIPO_VISITA[x.tipoVisita].titulo} · {ETIQUETA_ESTADO_CITA[x.estado].texto}</small></li>)}</Lista></div>
-          </section>
-          <section className="kv-seccion" aria-labelledby="d-docs">
-            <div className="kv-seccion__cab"><h2 id="d-docs">Documentos recibidos</h2><Link to="/portal-idc?tab=revision">Revisar</Link></div>
-            <div className="kv-caja"><Lista fuente={portal.recibidos} vacio="No hay envíos del portal.">{(d) => d.map((x) => <li key={x.id}><span className="kv-filas__cab"><Link to={`/portal-idc?tab=revision&folio=${x.folio}`}>{x.documento}</Link>{x.pendiente && <StatusBadge tono="info" variante="suave">Por revisar</StatusBadge>}</span><small><span className="kv-mono">{x.folio}</span> · {fechaCorta(x.fecha)}</small></li>)}</Lista></div>
-          </section>
-          <section className="kv-seccion" aria-labelledby="d-consultas">
-            <div className="kv-seccion__cab"><h2 id="d-consultas">Consultas de proyectos nuevos</h2><Link to="/portal-idc?tab=consultas">Atender</Link></div>
-            <div className="kv-caja"><Lista fuente={portal.consultas} vacio="No hay consultas abiertas.">{(c) => c.map((x) => <li key={x.id}><span className="kv-filas__cab"><span>{x.nombre}</span>{x.esperaIdc && <StatusBadge tono="alerta" variante="suave">Espera a IDC</StatusBadge>}</span><small><span className="kv-mono">{x.id}</span> · {fechaCorta(x.fecha)}</small></li>)}</Lista></div>
-          </section>
-        </div>
+          {(lista.length > 3 || alertas.length > 0) && <button type="button" className="kv-cc-mas" aria-expanded={todas} onClick={() => setTodas(!todas)}>
+            {todas ? 'Mostrar solo las tres principales' : `Ver todas las prioridades (${lista.length}) y alertas (${alertas.length})`}
+          </button>}
+        </Seccion>
       </div>
 
-      <section className="kv-seccion" aria-labelledby="d-proyectos">
-        <div className="kv-seccion__cab"><h2 id="d-proyectos">Proyectos</h2><Link to="/proyectos">Ver todos los proyectos</Link></div>
-        <ListaPaginada elementos={items.map(aVistaProyecto)} porPagina={5} etiqueta="Proyectos">{(pagina) => <ProjectTable proyectos={pagina} />}</ListaPaginada>
-      </section>
-    </>
+      <Seccion id="cc-etapas" titulo="Avance por compuertas" extra={<Link className="kv-cc-enlace" to="/resultados">PPC {r.ppc.porcentaje === null ? 'sin medición' : `${r.ppc.porcentaje}%`}<ChevronRight size={14} aria-hidden="true" /></Link>}>
+        <div className="kv-cc-barra" role="img" aria-label={distribucion.map((d) => `${ETAPA[d.etapa]}: ${d.total}`).join(', ')}>
+          {distribucion.filter((d) => d.total > 0).map((d) => <Link key={d.etapa} to={`/proyectos?etapa=${d.etapa}`} tabIndex={-1} className={`kv-cc-tramo kv-cc-etapa--${d.etapa}`} style={{ flexGrow: d.total }} title={`${nombreOficial(d.etapa)}: ${d.total}`} />)}
+        </div>
+        <ul className="kv-cc-leyenda">
+          {distribucion.map((d) => <li key={d.etapa}><Link to={`/proyectos?etapa=${d.etapa}`} title={nombreOficial(d.etapa)} className={d.total === 0 ? 'kv-cc-leyenda--vacia' : undefined}>
+            <span className={`kv-cc-punto kv-cc-etapa--${d.etapa}`} aria-hidden="true" />
+            <span>{d.etapa !== 'Completo' && <span className="kv-mono">{d.etapa} </span>}{ETAPA[d.etapa]}</span><strong>{d.total}</strong>
+          </Link></li>)}
+        </ul>
+      </Seccion>
+
+      <Seccion id="cc-actividad" titulo="Actividad reciente" extra={<Link className="kv-cc-enlace" to="/documentos?vista=revision">Documentos recibidos{Array.isArray(portal.recibidos) ? ` (${recibidos.length})` : ''}<ChevronRight size={14} aria-hidden="true" /></Link>}>
+        {notaRecibidos && <p className="kv-cc-vacio">{notaRecibidos}</p>}
+        {eventos.length === 0 ? <p className="kv-cc-vacio">Sin actividad registrada.</p>
+          : !todaActividad ? <ul className="kv-cc-lista">{eventos.slice(0, 4).map(filaEvento)}</ul>
+            : <ListaPaginada elementos={eventos} porPagina={10} etiqueta="Actividad">{(pagina) => <ul className="kv-cc-lista">{pagina.map(filaEvento)}</ul>}</ListaPaginada>}
+        {eventos.length > 4 && <button type="button" className="kv-cc-mas" aria-expanded={todaActividad} onClick={() => setTodaActividad(!todaActividad)}>{todaActividad ? 'Mostrar menos' : `Ver toda la actividad (${eventos.length})`}</button>}
+      </Seccion>
+    </div>
   );
 }

@@ -54,6 +54,7 @@ function Expediente({ folio }: { folio: string }) {
       <div className="idc-ui__actions"><button type="button" className="idc-ui__button idc-ui__button--light" onClick={() => accionesTramite.reiniciar(folio)}><RotateCcw size={15} /> Reiniciar este folio</button><Link className="idc-ui__button idc-ui__button--primary" to={'/portal/demos?abrir=' + folio}>Ver como cliente</Link></div>
     </div>
     <div className="idc-ui__form-card"><h2>Recorrido que ve el cliente</h2>
+      {t.instalacion.programada && t.instalacion.estado !== 'instalada' && <p><Estado tono="info">Fecha confirmada</Estado> Instalación del medidor: <span className="idc-ui__mono">{t.instalacion.programada.fecha} · {t.instalacion.programada.franja}</span></p>}
       <ul>{hitos.map((h) => <li key={h.id}><Estado tono={h.hecho ? 'ok' : 'warn'}>{h.hecho ? 'Hecho' : 'Pendiente'}</Estado> {h.titulo} <small>· {h.responsable}</small></li>)}</ul>
     </div>
   </div>;

@@ -22,7 +22,7 @@ function Ficha({ folio }: { folio: string }) {
     {esFolioTramite(folio) && <Tramite folio={folio} />}
     <details><summary>Requisitos internos fuera de los once que ve el cliente</summary>
       <ul>{Object.entries(REQUISITOS_FUERA_DE_LOS_ONCE).map(([tipo, lugar]) => <li key={tipo}>{nombre(tipo)} — {lugar ? 'el cliente ve el resultado en ' + lugar : 'solo IDC'}</li>)}</ul></details>
-    <p><Link to={'/portal-idc?tab=revision&folio=' + folio}>Gestionar documentos</Link> · <Link to={'/portal/demos?abrir=' + folio}>Ver como cliente</Link></p>
+    <p><Link to={'/documentos?vista=revision&folio=' + folio}>Gestionar documentos</Link> · <Link to={'/portal/demos?abrir=' + folio}>Ver como cliente</Link></p>
   </section>;
 }
 

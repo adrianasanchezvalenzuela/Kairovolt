@@ -22,7 +22,10 @@ export interface ProyectoVista {
   potenciaKw?: number | null;
   /** Obligatorios recibidos de la compuerta actual, ya redactado. */
   documentos?: string | null;
-  proxima?: { texto: string; responsable: string | null; to: string };
+  proxima?: { texto: string; responsable: string | null; to: string; fecha?: string | null; atrasada?: boolean };
+  /** Responsable de la actividad en curso, si la fuente lo trae. */
+  responsable?: string | null;
+  actividadesAtrasadas?: number;
   /** Última fecha registrada (ISO). */
   ultimoMovimiento?: string | null;
   /** Datos de demostración. */

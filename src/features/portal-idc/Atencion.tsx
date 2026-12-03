@@ -32,9 +32,9 @@ export function Atencion() {
   const [q, setQ] = useFiltroUrl('q', '');
 
   const pendientes: Pendiente[] = [
-    ...(Array.isArray(portal.citas) ? portal.citas.filter(citaPendiente).map((c): Pendiente => ({ clave: c.id, tipo: 'cita', folio: c.folio, titulo: INFO_TIPO_VISITA[c.tipoVisita].titulo, fecha: `${c.fecha} ${c.horaInicio}`, to: '/portal-idc?tab=agenda', accion: 'Atender cita' })) : []),
-    ...(Array.isArray(portal.recibidos) ? portal.recibidos.filter((d) => d.pendiente).map((d): Pendiente => ({ clave: d.id, tipo: 'documento', folio: d.folio, titulo: d.documento, fecha: d.fecha.slice(0, 10), to: demo ? `/portal-idc?tab=revision&folio=${d.folio}` : '/bandeja', accion: 'Revisar' })) : []),
-    ...(Array.isArray(portal.consultas) ? portal.consultas.filter((c) => c.esperaIdc).map((c): Pendiente => ({ clave: c.id, tipo: 'consulta', folio: null, titulo: `${c.id} · ${c.nombre}`, fecha: c.fecha.slice(0, 10), to: '/portal-idc?tab=consultas', accion: 'Responder' })) : []),
+    ...(Array.isArray(portal.citas) ? portal.citas.filter(citaPendiente).map((c): Pendiente => ({ clave: c.id, tipo: 'cita', folio: c.folio, titulo: INFO_TIPO_VISITA[c.tipoVisita].titulo, fecha: `${c.fecha} ${c.horaInicio}`, to: '/atencion-cliente?tab=agenda', accion: 'Atender cita' })) : []),
+    ...(Array.isArray(portal.recibidos) ? portal.recibidos.filter((d) => d.pendiente).map((d): Pendiente => ({ clave: d.id, tipo: 'documento', folio: d.folio, titulo: d.documento, fecha: d.fecha.slice(0, 10), to: demo ? `/documentos?vista=revision&folio=${d.folio}` : '/bandeja', accion: 'Revisar' })) : []),
+    ...(Array.isArray(portal.consultas) ? portal.consultas.filter((c) => c.esperaIdc).map((c): Pendiente => ({ clave: c.id, tipo: 'consulta', folio: null, titulo: `${c.id} · ${c.nombre}`, fecha: c.fecha.slice(0, 10), to: `/solicitudes?ref=${encodeURIComponent(c.id)}`, accion: 'Atender' })) : []),
     ...(items ?? []).flatMap((i) => i.analisis.seguimiento.observaciones
       .filter((o) => o.seguimiento !== 'cerrada' && o.observacion.origen !== 'interna')
       .map((o): Pendiente => ({ clave: `${i.proyecto.id}:${o.observacion.id}`, tipo: 'cfe', folio: i.proyecto.folio, titulo: o.observacion.descripcion, fecha: o.observacion.fechaCompromiso ?? o.observacion.fechaRegistro, to: rutaProyecto(i.proyecto.id, 'validaciones'), accion: 'Ver observación' }))),

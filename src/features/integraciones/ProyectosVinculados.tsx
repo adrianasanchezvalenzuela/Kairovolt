@@ -1,5 +1,5 @@
 /** Proyectos que ya existen en Zoho Projects y su expediente KairóVolt. En la demostración, solo proyectos ficticios. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { rutaProyecto, etapaDe } from '@/application/panel';
@@ -57,6 +57,9 @@ function Reales() {
     catch (e) { setListado(null); setError(e instanceof Error ? e.message : 'No se pudo leer Zoho.'); }
     finally { setCargando(false); }
   };
+
+  // Al entrar se leen directamente de Zoho (solo lectura); el botón sirve para volver a leer.
+  useEffect(() => { void leer(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vincular = async (p: ProyectoVinculado) => {
     const ok = await confirmar({

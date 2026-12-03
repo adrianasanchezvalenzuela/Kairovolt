@@ -862,6 +862,14 @@
 .kv-co-adj ul { list-style: none; padding: 0; display: grid; gap: 6px; } .kv-co-adj li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 6px; border-radius: 12px; background: #fff; } .kv-co-adj li img { width: 44px; height: 44px; object-fit: cover; border-radius: 9px; } .kv-co-adj small { display: block; color: var(--pc-tinta-suave); }
 .kv-co-adj__quitar { border: 0; background: var(--pc-hielo); width: 34px; height: 34px; border-radius: 10px; cursor: pointer; display: grid; place-items: center; }
 .kv-co-resumen { padding: 16px 18px; border-radius: 20px; background: var(--pc-hielo); } .kv-co-resumen h2 { font-size: 18px; } .kv-co-resumen dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 8px; font-size: 14px; } .kv-co-resumen dt { color: var(--pc-tinta-suave); } .kv-co-resumen dd button { margin-left: 8px; border: 0; background: none; color: var(--pc-teal-oscuro); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.kv-co-encuesta { display: grid; gap: 12px; }
+.kv-co-encuesta h2 { margin: 0; font-size: 17px; } .kv-co-encuesta h2 span, .kv-co-encuesta small { font-size: 13px; font-weight: 400; color: var(--kv-texto-suave); }
+.kv-co-encuesta fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; } .kv-co-encuesta legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.kv-co-escala { display: flex; flex-wrap: wrap; gap: 8px; }
+.kv-co-escala label { display: grid; place-items: center; position: relative; min-width: 44px; min-height: 40px; padding: 0 14px; border: 1px solid var(--kv-borde); border-radius: 10px; background: #fff; font-weight: 600; cursor: pointer; }
+.kv-co-escala label[data-on] { border-color: var(--kv-teal); background: var(--kv-ok-fondo); color: var(--kv-teal); }
+.kv-co-escala input { position: absolute; opacity: 0; pointer-events: none; } .kv-co-escala label:focus-within { box-shadow: var(--kv-foco); }
+.kv-co-encuesta > button { justify-self: start; } .kv-co-encuesta p { display: flex; gap: 8px; align-items: center; margin: 0; }
 .kv-co-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; } .kv-co-consent input { margin-top: 3px; width: 18px; height: 18px; }
 .kv-co-error { color: #b3372f; font-weight: 650; font-size: 14px; }
 .kv-co-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--pc-borde); }

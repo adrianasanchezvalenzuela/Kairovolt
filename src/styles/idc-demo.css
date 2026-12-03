@@ -22,6 +22,7 @@
 .kv-idc__barra nav a[aria-current='page'] { background: var(--pc-ambar); color: var(--pc-navy); }
 .kv-idc__ver { display: inline-flex; gap: 6px; align-items: center; color: #cfe0e4; font-size: 14px; text-decoration: none; }
 .kv-idc__contenido { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 44px) clamp(16px, 3vw, 40px) 60px; display: grid; gap: 22px; }
+.kv-idc__titulo h2 { font-size: 22px; }
 .kv-idc__titulo h1 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.045em; font-weight: 780; margin: 4px 0; }
 .kv-idc__titulo > p { color: var(--pc-tinta-suave); max-width: 62ch; }
 .kv-idc__cifras { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; margin-top: 16px; }

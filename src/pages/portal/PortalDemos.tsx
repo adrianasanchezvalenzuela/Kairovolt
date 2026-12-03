@@ -58,7 +58,7 @@ export function PortalDemos() {
       </div>
       <EnergiaPortal className="kv-sel__energia" />
     </div>
-    <p className="kv-sel__idc"><Users size={18} aria-hidden="true" /> ¿Quieres ver el otro lado? <Link to="/portal-idc">Ver perspectiva de IDC</Link></p>
+    <p className="kv-sel__idc"><Users size={18} aria-hidden="true" /> ¿Quieres ver el otro lado? <Link to="/atencion-cliente">Ver perspectiva de IDC</Link></p>
     {error && <AlertPanel tono="error">{error}</AlertPanel>}
 
     <div className="kv-sel__rejilla">{tarjetas.map((t) => <article key={t.clave} className={'kv-sel__tarjeta' + (t.oscuro ? ' kv-sel__tarjeta--oscura' : '') + (t.clave === 'consulta' ? ' kv-sel__tarjeta--previa' : '')}
